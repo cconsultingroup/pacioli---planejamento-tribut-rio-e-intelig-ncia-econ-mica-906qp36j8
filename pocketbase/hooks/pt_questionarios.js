@@ -22,6 +22,11 @@ routerAdd(
   (e) => {
     const jval = (v) => {
       let x = v
+      if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+        let s = ''
+        for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+        x = s
+      }
       for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
           x = JSON.parse(x)
@@ -82,6 +87,11 @@ routerAdd(
     }
     const jval = (v) => {
       let x = v
+      if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+        let s = ''
+        for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+        x = s
+      }
       for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
           x = JSON.parse(x)
@@ -640,6 +650,11 @@ routerAdd(
     }
     const jval = (v) => {
       let x = v
+      if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+        let s = ''
+        for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+        x = s
+      }
       for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
           x = JSON.parse(x)
@@ -960,6 +975,11 @@ routerAdd(
     if (!itens.length) return e.json(422, { erro: 'Nenhuma resposta enviada.' })
     const jval = (v) => {
       let x = v
+      if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+        let s = ''
+        for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+        x = s
+      }
       for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
           x = JSON.parse(x)
@@ -1039,6 +1059,11 @@ routerAdd(
     }
     const jval = (v) => {
       let x = v
+      if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+        let s = ''
+        for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+        x = s
+      }
       for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
           x = JSON.parse(x)
@@ -1128,6 +1153,11 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
   }
   const jval = (v) => {
     let x = v
+    if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+      let s = ''
+      for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+      x = s
+    }
     for (let i = 0; i < 3 && typeof x === 'string'; i++) {
       try {
         x = JSON.parse(x)
@@ -1153,7 +1183,7 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
   if (!Array.isArray(perguntas))
     return e.json(500, { erro: 'Questionário corrompido — avise a equipe C Cont.' })
   return e.json(200, {
-    v: '1.6',
+    v: '1.7',
     empresa: nomeEmpresa,
     cnpj: r.getString('cnpj'),
     estado: expirado ? 'expirado' : estado,
@@ -1191,6 +1221,11 @@ routerAdd('POST', '/backend/v1/pt/qpublico/{token}', (e) => {
   if (!itens.length) return e.json(422, { erro: 'Nenhuma resposta enviada.' })
   const jval = (v) => {
     let x = v
+    if (Array.isArray(x) && x.length && typeof x[0] === 'number') {
+      let s = ''
+      for (let i = 0; i < x.length; i++) s += String.fromCharCode(x[i])
+      x = s
+    }
     for (let i = 0; i < 3 && typeof x === 'string'; i++) {
       try {
         x = JSON.parse(x)
