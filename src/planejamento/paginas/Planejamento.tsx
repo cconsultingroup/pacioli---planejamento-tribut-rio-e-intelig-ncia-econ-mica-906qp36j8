@@ -5,6 +5,7 @@ import { Button } from '@/planejamento/ui/button'
 import { Skeleton } from '@/planejamento/ui/skeleton'
 import { Aviso, classeSelect, cnpjFmt, useManual } from '@/planejamento/components/comuns'
 import { AbaPerfil } from '@/planejamento/components/plan/aba-perfil'
+import { AbaQuestionario } from '@/planejamento/components/plan/aba-questionario'
 import { AbaServidor } from '@/planejamento/components/plan/aba-servidor'
 import { AbaRegimes } from '@/planejamento/components/plan/aba-regimes'
 import { AbaEstrategias } from '@/planejamento/components/plan/aba-estrategias'
@@ -20,6 +21,7 @@ import { comStatusAutomatico, inferirStatus } from '@/planejamento/lib/status'
 import { cn } from '@/planejamento/lib/utils'
 
 const ABAS: [string, string][] = [
+  ['questionario', '0. Questionário do cliente'],
   ['perfil', '1. Perfil e situação atual'],
   ['regimes', '2. Comparativo de regimes'],
   ['estrategias', '3. Triagem das estratégias'],

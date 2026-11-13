@@ -185,6 +185,7 @@ export default function Planejamentos() {
                   <th className="px-4 py-2">Demanda</th>
                   <th className="px-4 py-2">CNPJ</th>
                   <th className="px-4 py-2">Responsável</th>
+                  <th className="px-4 py-2">Questionário</th>
                   <th className="px-4 py-2">Estratégias em análise</th>
                   <th className="px-4 py-2">Atualizado</th>
                   <th />
@@ -193,14 +194,14 @@ export default function Planejamentos() {
               <tbody>
                 {lista === null && (
                   <tr>
-                    <td className="px-4 py-6 text-muted-foreground" colSpan={6}>
+                    <td className="px-4 py-6 text-muted-foreground" colSpan={7}>
                       Carregando…
                     </td>
                   </tr>
                 )}
                 {lista?.length === 0 && (
                   <tr>
-                    <td className="px-4 py-6 text-muted-foreground" colSpan={6}>
+                    <td className="px-4 py-6 text-muted-foreground" colSpan={7}>
                       Nenhum planejamento ainda.
                     </td>
                   </tr>
@@ -225,6 +226,9 @@ export default function Planejamentos() {
                       </td>
                       <td className="px-4 py-2 tabular-nums">{cnpjFmt(p.cnpj)}</td>
                       <td className="px-4 py-2">{p.responsavel || '—'}</td>
+                      <td className="px-4 py-2">
+                        <SeloQuestionario planejamento={p.id} />
+                      </td>
                       <td className="px-4 py-2">{emAnalise}</td>
                       <td className="px-4 py-2">{dataFmt(p.updated)}</td>
                       <td className="px-4 py-2 text-right">
@@ -255,4 +259,49 @@ export default function Planejamentos() {
       <p className="text-xs text-muted-foreground">Status válidos: {STATUS_DEMANDA.join(' · ')}.</p>
     </div>
   )
+}
+
+/** Selo do estado do questionário do cliente (busca única ao abrir a página). */
+function SeloQuestionario({ planejamento }: { planejamento: string }) {
+  const [info, setInfo] = useState<{ estado: string; respondidas: number; total: number } | null>(
+    null,
+  )
+  useEffect(() => {
+    pedir<{ estado: string; respondidas: number; total: number; planejamento: string }[]>(
+      '/backend/v1/pt/questionarios',
+    )
+      .then((lista) => {
+        const meu = lista.find((x) => x.planejamento === planejamento)
+        setInfo(
+          meu
+            ? { estado: meu.estado, respondidas: meu.respondidas, total: meu.total }
+            : { estado: 'nenhum', respondidas: 0, total: 0 },
+        )
+      })
+      .catch(() => setInfo({ estado: 'erro', respondidas: 0, total: 0 }))
+  }, [planejamento]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cor =
+    info?.estado === 'respondido'
+      ? 'bg-ok/10 text-ok'
+      : info?.estado === 'enviado'
+        ? 'bg-primary/10 text-primary'
+        : info?.estado === 'respondido_parcial'
+          ? 'bg-aviso/10 text-aviso'
+          : 'bg-muted text-muted-foreground'
+  const nome =
+    info?.estado === 'nenhum'
+      ? '—'
+      : info?.estado === 'erro'
+        ? '?'
+        : info
+          ? `${NOME_ESTADO_Q[info.estado] || info.estado}${info.total ? ` ${info.respondidas}/${info.total}` : ''}`
+          : '…'
+  return <span className={'inline-block rounded-full px-2 py-0.5 text-xs ' + cor}>{nome}</span>
+}
+const NOME_ESTADO_Q: Record<string, string> = {
+  rascunho: 'Rascunho',
+  enviado: 'Enviado',
+  respondido_parcial: 'Parcial',
+  respondido: 'Respondido',
+  cancelado: 'Cancelado',
 }

@@ -15,6 +15,9 @@ import {
 import { SeletorCrossSell } from '@/planejamento/components/cross-sell'
 import { pedir } from '@/planejamento/lib/dados'
 import { ICMS_UF, PREFIXO_FONTE_ICMS_UF } from '@/planejamento/lib/icms-uf'
+import { Link } from 'react-router-dom'
+import type { QuestionarioResumo } from '@/planejamento/lib/perguntas'
+import { NOME_ESTADO as NOME_ESTADO_Q } from '@/planejamento/lib/perguntas'
 
 const PREFIXO_FONTE_ISS = 'Alíquota padrão de ISS'
 import type { Perfil, Planejamento, Regime, Tributo } from '@/planejamento/lib/tipos'
@@ -423,6 +426,7 @@ export function AbaPerfil({ pl, alterar }: { pl: Planejamento; alterar: Alterar 
 
   return (
     <div className="space-y-5">
+      <CardQuestionario pl={pl} />
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle className="text-base">Dados já disponíveis no servidor</CardTitle>
@@ -834,5 +838,42 @@ export function AbaPerfil({ pl, alterar }: { pl: Planejamento; alterar: Alterar 
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/** Aviso no topo da aba Perfil: estado do questionário do cliente com link para a aba 0. */
+function CardQuestionario({ pl }: { pl: Planejamento }) {
+  const [info, setInfo] = useState<QuestionarioResumo | 'nenhum' | null>(null)
+  useEffect(() => {
+    pedir<QuestionarioResumo[]>('/backend/v1/pt/questionarios')
+      .then((lista) => {
+        const meu = lista.find((x) => x.planejamento === pl.id)
+        setInfo(meu || 'nenhum')
+      })
+      .catch(() => setInfo('nenhum'))
+  }, [pl.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (info === null || info === 'nenhum') return null
+  const prazoVencido =
+    !!info.enviado_em && info.estado === 'enviado' && new Date(info.prazo) < new Date()
+  const cor = prazoVencido
+    ? 'border-risco/30 bg-risco/5 text-risco'
+    : info.estado === 'respondido' || info.estado === 'respondido_parcial'
+      ? 'border-ok/30 bg-ok/5 text-ok'
+      : 'border-primary/20 bg-primary/5 text-foreground'
+  return (
+    <Link
+      to={`/planejamento-tributario/planejamento/${pl.id}/questionario`}
+      className={
+        'flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-accent/50 ' +
+        cor
+      }
+    >
+      <span>
+        <strong>Questionário do cliente:</strong> {NOME_ESTADO_Q[info.estado] || info.estado} ·{' '}
+        {info.respondidas}/{info.total} respondidas
+        {prazoVencido ? ' · prazo vencido — cobrar' : ''}
+      </span>
+      <span className="text-xs underline">abrir aba 0 →</span>
+    </Link>
   )
 }

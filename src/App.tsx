@@ -10,6 +10,7 @@ import RedefinirSenha from './pages/RedefinirSenha'
 import NotFound from './pages/NotFound'
 import Usuarios from './pages/Usuarios'
 import Layout from './components/Layout'
+const QPublico = lazy(() => import('@/planejamento/paginas/QPublico'))
 
 // Planejamento Tributário 2026–2033 (src/planejamento): carregado só quando aberto.
 const PlanejamentoTributario = lazy(() => import('@/planejamento/Modulo'))
@@ -25,6 +26,7 @@ const App = () => (
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+        <Route path="/q/:token" element={<QPublico />} />
         <Route element={<Layout />}>
           <Route path="/" element={<Navigate to="/planejamento-tributario" replace />} />
           <Route path="/planejamento-tributario/*" element={<PlanejamentoTributario />} />
