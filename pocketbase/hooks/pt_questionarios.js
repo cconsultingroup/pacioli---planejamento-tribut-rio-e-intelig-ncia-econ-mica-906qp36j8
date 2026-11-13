@@ -1,5 +1,6 @@
 // Questionário do cliente — Pacioli Planejamento Tributário (73767).
 // v1.1 — deploy (mig. 0026/0027 + rotas).
+// v1.2 — diagnóstico de secrets (temporário, removível).
 // Rotas da EQUIPE (exigem login):
 //   GET    /backend/v1/pt/questionarios               — lista todos (estado, prazo, contagem)
 //   POST   /backend/v1/pt/questionarios               — gera para um planejamento (prefill + perguntas + token + checklist)
@@ -1113,6 +1114,19 @@ routerAdd(
   },
   $apis.requireAuth(),
 )
+
+// --------------------------------------------------------------------------- diagnóstico (temporário)
+routerAdd('GET', '/backend/v1/pt/diag-secrets', (e) => {
+  const url = $secrets.get('RECEITANETBX_URL') || ''
+  const chave = $secrets.get('RECEITANETBX_API_KEY') || ''
+  return e.json(200, {
+    temUrl: url.length > 0,
+    temChave: chave.length > 0,
+    urlPrefixo: url.slice(0, 24),
+    chavePrefixo: chave.slice(0, 6) + '…',
+    site: ($secrets.get('SITE_URL') || '').slice(0, 60),
+  })
+})
 
 // --------------------------------------------------------------------------- público: ver
 routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
