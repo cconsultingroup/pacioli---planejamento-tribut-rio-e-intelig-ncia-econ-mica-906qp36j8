@@ -192,6 +192,7 @@ export default function PaginaPlanejamento() {
         ))}
       </nav>
 
+      {aba === 'questionario' && <AbaQuestionario pl={pl} />}
       {aba === 'perfil' && (
         <>
           <AbaPerfil pl={pl} alterar={alterar} />

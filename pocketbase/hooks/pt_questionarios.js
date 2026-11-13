@@ -1,8 +1,6 @@
-// Questionário do cliente — Pacioli Planejamento Tributário (73767).
-// v1.1 — deploy (mig. 0026/0027 + rotas).
-// v1.2 — diagnóstico de secrets (temporário, removível).
+// Questionário do cliente — Pacioli Planejamento Tributário (73767). v1.3
 // Rotas da EQUIPE (exigem login):
-//   GET    /backend/v1/pt/questionarios               — lista todos (estado, prazo, contagem)
+//   GET    /backend/v1/pt/questionarios               — lista (estado, prazo, contagem)
 //   POST   /backend/v1/pt/questionarios               — gera para um planejamento (prefill + perguntas + token + checklist)
 //   GET    /backend/v1/pt/questionarios/{id}          — detalhe completo
 //   POST   /backend/v1/pt/questionarios/{id}/enviar   — envia e-mail com o link e devolve o texto WhatsApp
@@ -10,33 +8,33 @@
 //   POST   /backend/v1/pt/questionarios/{id}/responder — a equipe registra respostas colhidas com o cliente
 //   POST   /backend/v1/pt/questionarios/{id}/aplicar  — aplica respostas ao perfil do planejamento
 //   POST   /backend/v1/pt/questionarios/{id}/cancelar — invalida o token
-//   POST   /backend/v1/pt/questionarios/{id}/cobrar   — texto de cobrança + reenvio de e-mail
+//   POST   /backend/v1/pt/questionarios/{id}/cobrar   — texto de cobrança
 // Rotas PÚBLICAS (sem login, pelo token):
 //   GET    /backend/v1/pt/qpublico/{token}            — o questionário para o cliente responder
 //   POST   /backend/v1/pt/qpublico/{token}            — salva respostas (autosave; final confirma)
-// Regras: só coleta — nenhuma resposta vira recomendação sem a triagem e validação da equipe.
-// Não prometer crédito; sem hardcode; nada de top-level compartilhado entre callbacks (tudo inline).
+// Convenções Goja: nada de spread de objetos (usar Object.assign); campos JSON gravados
+// como OBJETO (nunca JSON.stringify — o PocketBase serializa sozinho e string dupla quebra a leitura).
 
 // --------------------------------------------------------------------------- lista
 routerAdd(
   'GET',
   '/backend/v1/pt/questionarios',
   (e) => {
+    const jval = (v) => {
+      let x = v
+      for (let i = 0; i < 3 && typeof x === 'string'; i++) {
+        try {
+          x = JSON.parse(x)
+        } catch (err) {
+          return null
+        }
+      }
+      return x
+    }
     const lista = $app.findRecordsByFilter('pt_questionarios', "id != ''", '-updated', 500, 0)
     return e.json(
       200,
       lista.map((r) => {
-        const jval = (v) => {
-          if (v == null) return null
-          if (typeof v === 'string') {
-            try {
-              return JSON.parse(v)
-            } catch (err) {
-              return null
-            }
-          }
-          return v
-        }
         const perguntas = jval(r.get('perguntas')) || []
         const respostas = jval(r.get('respostas_cliente')) || {}
         return {
@@ -52,8 +50,9 @@ routerAdd(
           canal_whatsapp: r.getBool('canal_whatsapp'),
           email_destino: r.getString('email_destino') || '',
           telefone_destino: r.getString('telefone_destino') || '',
-          total: perguntas.length,
-          respondidas: Object.keys(respostas).length,
+          total: Array.isArray(perguntas) ? perguntas.length : 0,
+          respondidas:
+            respostas && typeof respostas === 'object' ? Object.keys(respostas).length : 0,
           updated: r.getString('updated'),
         }
       }),
@@ -82,22 +81,21 @@ routerAdd(
       return e.json(404, { erro: 'Planejamento não encontrado.' })
     }
     const jval = (v) => {
-      if (v == null) return null
-      if (typeof v === 'string') {
+      let x = v
+      for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
-          return JSON.parse(v)
+          x = JSON.parse(x)
         } catch (err) {
           return null
         }
       }
-      return v
+      return x
     }
     const dados = jval(plano.get('dados')) || {}
-    const perfil = dados.perfil || {}
+    const perfil = (dados && dados.perfil) || {}
     const cnpj = plano.getString('cnpj')
     if (!/^\d{14}$/.test(cnpj)) return e.json(422, { erro: 'CNPJ inválido no planejamento.' })
 
-    // Já existe questionário ativo para este planejamento? Não duplica.
     const ativos = $app.findRecordsByFilter(
       'pt_questionarios',
       "planejamento = {:p} && estado != 'respondido' && estado != 'cancelado'",
@@ -113,11 +111,10 @@ routerAdd(
 
     const hoje = new Date()
     const fmtData = (d) => d.toISOString().slice(0, 10) + ' 00:00:00.000Z'
-    const iso = () => hoje.toISOString()
+    const hojeStr = hoje.toISOString().slice(0, 10)
     const avisos = []
     const origem = {}
 
-    // --- prefill: cadastro local (empresas) ---
     let regimeEmpresa = ''
     try {
       const emp = $app.findRecordsByFilter('empresas', 'cnpj = {:c}', '', 1, 0, { c: cnpj })
@@ -127,14 +124,13 @@ routerAdd(
           origem['regime'] = {
             valor: regimeEmpresa,
             fonte: 'Cadastro C Cont (empresas)',
-            data: hoje.toISOString().slice(0, 10),
+            data: hojeStr,
           }
       }
     } catch (err) {
       /* sem cadastro local */
     }
 
-    // --- prefill: servidor ReceitanetBX (só leitura; falha não bloqueia) ---
     let escrituras = []
     const rbxUrl = ($secrets.get('RECEITANETBX_URL') || '').replace(/\/$/, '')
     const rbxChave = $secrets.get('RECEITANETBX_API_KEY') || ''
@@ -148,8 +144,7 @@ routerAdd(
         })
         if (res.statusCode >= 400) throw new Error('HTTP ' + res.statusCode)
         const j = res.json
-        const arr = Array.isArray(j) ? j : j.arquivos || j.itens || j.dados || []
-        escrituras = arr
+        escrituras = Array.isArray(j) ? j : (j && (j.arquivos || j.itens || j.dados)) || []
       } catch (err) {
         avisos.push('Leitura do servidor fiscal falhou: gerado sem os dados de SPED.')
       }
@@ -157,40 +152,38 @@ routerAdd(
       avisos.push('Servidor ReceitanetBX não configurado: questionário gerado sem prefill fiscal.')
     }
     const tiposEscritura = {}
-    for (const a of escrituras) {
-      const t = String(a.tipo || '').toUpperCase()
+    for (let i = 0; i < escrituras.length; i++) {
+      const t = String((escrituras[i] && escrituras[i].tipo) || '').toUpperCase()
       if (t) tiposEscritura[t] = (tiposEscritura[t] || 0) + 1
     }
 
-    // --- perguntas ---
-    const P = (o) => ({
-      id: o.id,
-      campo: o.campo || null,
-      bloco: o.bloco,
-      ordem: o.ordem || 0,
-      label: o.label,
-      tipo: o.tipo,
-      opcoes: o.opcoes || null,
-      unidade: o.unidade || null,
-      ajuda: o.ajuda || '',
-      requerido: !!o.requerido,
-      prefill: o.prefill || null,
-      resposta: null,
-      respondidoEm: null,
-      respondidoPor: null,
-    })
-    const pf = (campo) => {
-      const v = perfil[campo]
-      return v === undefined || v === null
-        ? null
-        : { valor: v, fonte: 'Perfil do planejamento', data: hoje.toISOString().slice(0, 10) }
-    }
-    const SIM_NAO = null
     const perguntas = []
     let ordem = 0
     const add = (o) => {
       ordem += 1
-      perguntas.push(P(Object.assign({}, o, { ordem: ordem })))
+      const p = Object.assign({}, o, { ordem: ordem })
+      perguntas.push({
+        id: p.id,
+        campo: p.campo || null,
+        bloco: p.bloco,
+        ordem: p.ordem,
+        label: p.label,
+        tipo: p.tipo,
+        opcoes: p.opcoes || null,
+        unidade: p.unidade || null,
+        ajuda: p.ajuda || '',
+        requerido: !!p.requerido,
+        prefill: p.prefill || null,
+        resposta: null,
+        respondidoEm: null,
+        respondidoPor: null,
+      })
+    }
+    const pf = (campo) => {
+      const v = perfil[campo]
+      return v === undefined || v === null || v === ''
+        ? null
+        : { valor: v, fonte: 'Perfil do planejamento', data: hojeStr }
     }
     const regimeAtual =
       perfil.regime ||
@@ -202,7 +195,6 @@ routerAdd(
             ? 'real-anual'
             : null)
 
-    // BLOCO triagem — base: "Solicitação de Informações para Simulação do Regime Tributário" (C Cont)
     add({
       id: 'regime_atual',
       campo: 'regime',
@@ -221,7 +213,7 @@ routerAdd(
         ? {
             valor: regimeAtual,
             fonte: origem['regime'] ? origem['regime'].fonte : 'Perfil do planejamento',
-            data: hoje.toISOString().slice(0, 10),
+            data: hojeStr,
           }
         : null,
     })
@@ -356,7 +348,6 @@ routerAdd(
       tipo: 'sim_nao',
     })
 
-    // BLOCO regime
     if (regimeAtual === 'simples') {
       add({
         id: 'anexo_simples',
@@ -427,7 +418,6 @@ routerAdd(
       })
     }
 
-    // BLOCO setor / operações
     add({
       id: 'setores',
       campo: 'setores',
@@ -476,8 +466,6 @@ routerAdd(
       ],
     })
 
-    // BLOCO societário (se o objetivo indica)
-    const objetivoResposta = perfil.objetivoQuestionario || ''
     add({
       id: 'grupo_economico',
       campo: 'societario.grupoEconomico',
@@ -514,7 +502,6 @@ routerAdd(
       tipo: 'sim_nao',
     })
 
-    // BLOCO transição 2026→2033
     add({
       id: 'compras_atez_2026',
       campo: null,
@@ -554,35 +541,30 @@ routerAdd(
       tipo: 'textarea',
     })
 
-    // --- checklist documental ---
     const docsBase = ['esocial', 'reinf', 'informes_retencao', 'nfse', 'contratos']
     if (regimeAtual && regimeAtual !== 'simples') docsBase.push('dctfweb', 'mit')
     const docsSocietario = ['atas_escrituras', 'extratos_apos', 'apolices']
     const docsSped = {
-      efd_contribuicoes: 'EFD Contribuições',
-      efd_icms_ipi: 'EFD ICMS/IPI',
+      efd_contribuicoes: 'CONTRIBUIC',
+      efd_icms_ipi: 'ICMS',
       ecd: 'ECD',
       ecf: 'ECF',
     }
     const checklist = []
+    for (let i = 0; i < docsBase.length; i++)
+      checklist.push({ tipo: docsBase[i], status: 'pendente' })
+    for (let i = 0; i < docsSocietario.length; i++)
+      checklist.push({ tipo: docsSocietario[i], status: 'pendente' })
     const temEscritura = (tipo) => {
-      for (const t of Object.keys(tiposEscritura)) {
-        if (t.indexOf(tipo) >= 0) return true
-      }
+      const ts = Object.keys(tiposEscritura)
+      for (let i = 0; i < ts.length; i++) if (ts[i].indexOf(tipo) >= 0) return true
       return false
     }
-    for (const t of docsBase) checklist.push({ tipo: t, status: 'pendente' })
-    for (const t of docsSocietario) checklist.push({ tipo: t, status: 'pendente' })
-    for (const tipo of Object.keys(docsSped)) {
-      const achou = temEscritura(
-        tipo === 'efd_contribuicoes'
-          ? 'CONTRIBUIC'
-          : tipo === 'efd_icms_ipi'
-            ? 'ICMS'
-            : tipo.toUpperCase(),
-      )
+    const tipos = Object.keys(docsSped)
+    for (let i = 0; i < tipos.length; i++) {
+      const achou = temEscritura(docsSped[tipos[i]])
       checklist.push({
-        tipo: tipo,
+        tipo: tipos[i],
         status: achou ? 'recebido' : 'pendente',
         observacao: achou ? 'Origem: servidor ReceitanetBX (escrituração já importada).' : '',
       })
@@ -593,7 +575,6 @@ routerAdd(
       observacao: temEscritura('NFE') ? 'Origem: servidor ReceitanetBX.' : '',
     })
 
-    // --- grava ---
     function gerarToken() {
       try {
         return $security.randomStringWithAlphabet(32, 'abcdefghijkmnopqrstuvwxyz23456789')
@@ -611,17 +592,17 @@ routerAdd(
     r.set('token', gerarToken())
     r.set('estado', 'rascunho')
     r.set('criado_por', e.auth.id)
-    r.set('perguntas', JSON.stringify(perguntas))
-    r.set('respostas_cliente', JSON.stringify({}))
-    r.set('origem_dados', JSON.stringify(origem))
+    r.set('perguntas', perguntas)
+    r.set('respostas_cliente', {})
+    r.set('origem_dados', origem)
     $app.save(r)
 
-    // checklist documental (1 linha por documento; não duplica)
     const colDocs = $app.findCollectionByNameOrId('pt_documentos_pedido')
     const jaTem = $app
       .findRecordsByFilter('pt_documentos_pedido', 'planejamento = {:p}', '', 500, 0, { p: plId })
       .map((x) => x.getString('tipo_documento'))
-    for (const d of checklist) {
+    for (let i = 0; i < checklist.length; i++) {
+      const d = checklist[i]
       if (jaTem.indexOf(d.tipo) >= 0) continue
       const rd = new Record(colDocs)
       rd.set('cnpj', cnpj)
@@ -658,15 +639,15 @@ routerAdd(
       return e.json(404, { erro: 'Questionário não encontrado.' })
     }
     const jval = (v) => {
-      if (v == null) return null
-      if (typeof v === 'string') {
+      let x = v
+      for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
-          return JSON.parse(v)
+          x = JSON.parse(x)
         } catch (err) {
           return null
         }
       }
-      return v
+      return x
     }
     const perguntas = jval(r.get('perguntas')) || []
     const respostas = jval(r.get('respostas_cliente')) || {}
@@ -686,8 +667,8 @@ routerAdd(
       perguntas: perguntas,
       respostas: respostas,
       origem_dados: jval(r.get('origem_dados')) || {},
-      total: perguntas.length,
-      respondidas: Object.keys(respostas).length,
+      total: Array.isArray(perguntas) ? perguntas.length : 0,
+      respondidas: respostas && typeof respostas === 'object' ? Object.keys(respostas).length : 0,
     })
   },
   $apis.requireAuth(),
@@ -737,13 +718,11 @@ routerAdd(
     const nomeLimpo = String(b.nome_contato || '').trim()
     const saudacao = nomeLimpo ? 'Olá ' + nomeLimpo + ', tudo bem? ' : 'Olá, tudo bem? '
 
-    // canais
     r.set('canal_email', b.canal_email !== false)
     r.set('canal_whatsapp', b.canal_whatsapp !== false)
     if (email) r.set('email_destino', email)
     if (telefone) r.set('telefone_destino', telefone)
 
-    // envio de e-mail (mesma mecânica do api_planejamento.js — MailClient + pt_envios)
     let emailOk = null
     if (r.getBool('canal_email') && email) {
       const s = $app.settings()
@@ -980,27 +959,42 @@ routerAdd(
     const itens = Array.isArray(b.respostas) ? b.respostas : []
     if (!itens.length) return e.json(422, { erro: 'Nenhuma resposta enviada.' })
     const jval = (v) => {
-      if (v == null) return null
-      if (typeof v === 'string') {
+      let x = v
+      for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
-          return JSON.parse(v)
+          x = JSON.parse(x)
         } catch (err) {
           return null
         }
       }
-      return v
+      return x
     }
     const respostas = jval(r.get('respostas_cliente')) || {}
     const perguntas = jval(r.get('perguntas')) || []
+    if (!Array.isArray(perguntas))
+      return e.json(500, { erro: 'Perguntas corrompidas no registro.' })
     const agora = new Date().toISOString()
     const nomeUsuario = e.auth ? e.auth.getString('name') || 'equipe' : 'equipe'
+    const coercao = (pergunta, valor) => {
+      if (
+        pergunta &&
+        (pergunta.tipo === 'moeda' || pergunta.tipo === 'number') &&
+        typeof valor === 'string'
+      ) {
+        const limpo = valor.trim().replace(/\./g, '').replace(',', '.')
+        if (limpo !== '' && !isNaN(Number(limpo))) return Number(limpo)
+      }
+      return valor
+    }
     let salvas = 0
-    for (const it of itens) {
+    for (let i = 0; i < itens.length; i++) {
+      const it = itens[i]
       const id = String((it && it.perguntaId) || '')
       if (!id) continue
-      if (!perguntas.some((p) => p.id === id)) continue
+      const pergunta = perguntas.filter((p) => p.id === id)[0]
+      if (!pergunta) continue
       respostas[id] = {
-        valor: it.valor === undefined ? null : it.valor,
+        valor: coercao(pergunta, it.valor === undefined ? null : it.valor),
         soube: it.soube !== false,
         origem: 'equipe',
         respondidoEm: agora,
@@ -1011,10 +1005,13 @@ routerAdd(
     if (!salvas) return e.json(422, { erro: 'Perguntas não encontradas no questionário.' })
     const fmtData = (d) => d.toISOString().slice(0, 10) + ' 00:00:00.000Z'
     const requeridas = perguntas.filter((p) => p.requerido).map((p) => p.id)
-    const completo = requeridas.every(
-      (id) => respostas[id] && respostas[id].soube !== false && respostas[id].valor !== null,
-    )
-    r.set('respostas_cliente', JSON.stringify(respostas))
+    let completo = true
+    for (let i = 0; i < requeridas.length; i++) {
+      const resp = respostas[requeridas[i]]
+      if (!resp || resp.soube === false || resp.valor === null || resp.valor === undefined)
+        completo = false
+    }
+    r.set('respostas_cliente', respostas)
     if (!r.getString('respondido_em')) r.set('respondido_em', fmtData(new Date()))
     r.set('estado', completo ? 'respondido' : 'respondido_parcial')
     $app.save(r)
@@ -1041,18 +1038,20 @@ routerAdd(
       return e.json(404, { erro: 'Questionário não encontrado.' })
     }
     const jval = (v) => {
-      if (v == null) return null
-      if (typeof v === 'string') {
+      let x = v
+      for (let i = 0; i < 3 && typeof x === 'string'; i++) {
         try {
-          return JSON.parse(v)
+          x = JSON.parse(x)
         } catch (err) {
           return null
         }
       }
-      return v
+      return x
     }
     const perguntas = jval(r.get('perguntas')) || []
     const respostas = jval(r.get('respostas_cliente')) || {}
+    if (!Array.isArray(perguntas))
+      return e.json(500, { erro: 'Perguntas corrompidas no registro.' })
     let plano
     try {
       plano = $app.findRecordById('pt_planejamentos', r.getString('planejamento'))
@@ -1060,43 +1059,46 @@ routerAdd(
       return e.json(404, { erro: 'Planejamento não encontrado.' })
     }
     const dados = jval(plano.get('dados')) || {}
-    const perfil = dados.perfil || {}
+    const perfil = (dados && dados.perfil) || {}
     const conflitos = []
     let aplicados = 0
     const define = (obj, chave, valor) => {
       const atual = obj[chave]
-      if (atual !== undefined && atual !== null && atual !== valor) {
+      if (atual !== undefined && atual !== null && atual !== '' && atual !== valor) {
         conflitos.push({ campo: chave, atual: atual, nova: valor })
         return
       }
-      obj[chave] = valor
-      aplicados += 1
+      if (atual === undefined || atual === null || atual === '' || atual === valor) {
+        obj[chave] = valor
+        aplicados += 1
+      }
     }
     const setores = Object.assign({}, perfil.setores || {})
     const operacoes = Object.assign({}, perfil.operacoes || {})
     const societario = Object.assign({}, perfil.societario || {})
-    for (const p of perguntas) {
+    for (let i = 0; i < perguntas.length; i++) {
+      const p = perguntas[i]
       const resp = respostas[p.id]
-      if (!resp || resp.soube === false || resp.valor === null || resp.valor === undefined) continue
+      if (
+        !resp ||
+        resp.soube === false ||
+        resp.valor === null ||
+        resp.valor === undefined ||
+        resp.valor === ''
+      )
+        continue
       const v = resp.valor
       if (!p.campo) continue
-      if (p.tipo === 'setores') {
+      if (p.tipo === 'setores' || p.tipo === 'operacoes') {
         const marcados = Array.isArray(v) ? v : []
-        for (const o of p.opcoes || [])
-          define(setores, o.valor, marcados.indexOf(o.valor) >= 0 ? true : null)
-        continue
-      }
-      if (p.tipo === 'operacoes') {
-        const marcados = Array.isArray(v) ? v : []
-        for (const o of p.opcoes || [])
-          define(operacoes, o.valor, marcados.indexOf(o.valor) >= 0 ? true : null)
+        const alvo = p.tipo === 'setores' ? setores : operacoes
+        for (let j = 0; j < (p.opcoes || []).length; j++)
+          define(alvo, p.opcoes[j].valor, marcados.indexOf(p.opcoes[j].valor) >= 0 ? true : null)
         continue
       }
       if (p.campo.indexOf('.') < 0) {
-        // campo simples
         define(perfil, p.campo, v)
       } else {
-        // caminho com ponto: societario.x / operacoes.x
         const partes = p.campo.split('.')
         const alvo =
           partes[0] === 'societario' ? societario : partes[0] === 'operacoes' ? operacoes : null
@@ -1108,7 +1110,7 @@ routerAdd(
     perfil.operacoes = operacoes
     perfil.societario = societario
     dados.perfil = perfil
-    plano.set('dados', JSON.stringify(dados))
+    plano.set('dados', dados)
     $app.save(plano)
     return e.json(200, { ok: true, aplicados: aplicados, conflitos: conflitos, perfil: perfil })
   },
@@ -1125,15 +1127,15 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
     return e.json(404, { erro: 'Link inválido.' })
   }
   const jval = (v) => {
-    if (v == null) return null
-    if (typeof v === 'string') {
+    let x = v
+    for (let i = 0; i < 3 && typeof x === 'string'; i++) {
       try {
-        return JSON.parse(v)
+        x = JSON.parse(x)
       } catch (err) {
         return null
       }
     }
-    return v
+    return x
   }
   const estado = r.getString('estado')
   if (estado === 'cancelado') return e.json(410, { erro: 'Este link foi cancelado pela equipe.' })
@@ -1148,6 +1150,8 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
   const nomeEmpresa = plano ? plano.getString('nome') : ''
   const perguntas = jval(r.get('perguntas')) || []
   const respostas = jval(r.get('respostas_cliente')) || {}
+  if (!Array.isArray(perguntas))
+    return e.json(500, { erro: 'Questionário corrompido — avise a equipe C Cont.' })
   return e.json(200, {
     empresa: nomeEmpresa,
     cnpj: r.getString('cnpj'),
@@ -1156,7 +1160,7 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
     perguntas: perguntas,
     respostas: respostas,
     total: perguntas.length,
-    respondidas: Object.keys(respostas).length,
+    respondidas: respostas && typeof respostas === 'object' ? Object.keys(respostas).length : 0,
   })
 })
 
@@ -1185,26 +1189,41 @@ routerAdd('POST', '/backend/v1/pt/qpublico/{token}', (e) => {
   const itens = Array.isArray(b.respostas) ? b.respostas : []
   if (!itens.length) return e.json(422, { erro: 'Nenhuma resposta enviada.' })
   const jval = (v) => {
-    if (v == null) return null
-    if (typeof v === 'string') {
+    let x = v
+    for (let i = 0; i < 3 && typeof x === 'string'; i++) {
       try {
-        return JSON.parse(v)
+        x = JSON.parse(x)
       } catch (err) {
         return null
       }
     }
-    return v
+    return x
   }
   const respostas = jval(r.get('respostas_cliente')) || {}
   const perguntas = jval(r.get('perguntas')) || []
+  if (!Array.isArray(perguntas))
+    return e.json(500, { erro: 'Questionário corrompido — avise a equipe C Cont.' })
   const agora = new Date().toISOString()
+  const coercao = (pergunta, valor) => {
+    if (
+      pergunta &&
+      (pergunta.tipo === 'moeda' || pergunta.tipo === 'number') &&
+      typeof valor === 'string'
+    ) {
+      const limpo = valor.trim().replace(/\./g, '').replace(',', '.')
+      if (limpo !== '' && !isNaN(Number(limpo))) return Number(limpo)
+    }
+    return valor
+  }
   let salvas = 0
-  for (const it of itens) {
+  for (let i = 0; i < itens.length; i++) {
+    const it = itens[i]
     const id = String((it && it.perguntaId) || '')
     if (!id) continue
-    if (!perguntas.some((p) => p.id === id)) continue
+    const pergunta = perguntas.filter((p) => p.id === id)[0]
+    if (!pergunta) continue
     respostas[id] = {
-      valor: it.valor === undefined ? null : it.valor,
+      valor: coercao(pergunta, it.valor === undefined ? null : it.valor),
       soube: it.soube !== false,
       origem: 'cliente',
       respondidoEm: agora,
@@ -1215,10 +1234,13 @@ routerAdd('POST', '/backend/v1/pt/qpublico/{token}', (e) => {
   if (!salvas) return e.json(422, { erro: 'Perguntas não encontradas no questionário.' })
   const fmtData = (d) => d.toISOString().slice(0, 10) + ' 00:00:00.000Z'
   const requeridas = perguntas.filter((p) => p.requerido).map((p) => p.id)
-  const completo = requeridas.every(
-    (id) => respostas[id] && respostas[id].soube !== false && respostas[id].valor !== null,
-  )
-  r.set('respostas_cliente', JSON.stringify(respostas))
+  let completo = true
+  for (let i = 0; i < requeridas.length; i++) {
+    const resp = respostas[requeridas[i]]
+    if (!resp || resp.soube === false || resp.valor === null || resp.valor === undefined)
+      completo = false
+  }
+  r.set('respostas_cliente', respostas)
   if (!r.getString('respondido_em')) r.set('respondido_em', fmtData(new Date()))
   r.set('estado', completo ? 'respondido' : 'respondido_parcial')
   $app.save(r)
