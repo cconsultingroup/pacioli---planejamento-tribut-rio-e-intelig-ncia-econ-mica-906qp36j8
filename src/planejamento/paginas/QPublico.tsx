@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Aviso } from '@/planejamento/components/comuns'
 import { classeSelect, classeTexto } from '@/planejamento/components/comuns'
-import { pedirPublico } from './lib/publico'
+import { pedirPublico } from '@/planejamento/lib/publico'
 
 interface Opcao {
   valor: string
