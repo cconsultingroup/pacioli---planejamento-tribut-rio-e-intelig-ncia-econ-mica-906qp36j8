@@ -1153,6 +1153,7 @@ routerAdd('GET', '/backend/v1/pt/qpublico/{token}', (e) => {
   if (!Array.isArray(perguntas))
     return e.json(500, { erro: 'Questionário corrompido — avise a equipe C Cont.' })
   return e.json(200, {
+    v: '1.6',
     empresa: nomeEmpresa,
     cnpj: r.getString('cnpj'),
     estado: expirado ? 'expirado' : estado,
