@@ -1119,12 +1119,32 @@ routerAdd(
 routerAdd('GET', '/backend/v1/pt/diag-secrets', (e) => {
   const url = $secrets.get('RECEITANETBX_URL') || ''
   const chave = $secrets.get('RECEITANETBX_API_KEY') || ''
+  // chamada real à VM, como as rotas de leitura fazem
+  let vmStatus = null
+  let vmCorpo = ''
+  if (url && chave) {
+    try {
+      const res = $http.send({
+        url: url + '/v1/empresas',
+        method: 'GET',
+        headers: { 'X-API-Key': chave, Accept: 'application/json' },
+        timeout: 30,
+      })
+      vmStatus = res.statusCode
+      vmCorpo = String(res.raw || '').slice(0, 120)
+    } catch (err) {
+      vmStatus = -1
+      vmCorpo = (err && err.message) || String(err)
+    }
+  }
   return e.json(200, {
     temUrl: url.length > 0,
     temChave: chave.length > 0,
     urlPrefixo: url.slice(0, 24),
     chavePrefixo: chave.slice(0, 6) + '…',
     site: ($secrets.get('SITE_URL') || '').slice(0, 60),
+    vmStatus: vmStatus,
+    vmCorpo: vmCorpo,
   })
 })
 
