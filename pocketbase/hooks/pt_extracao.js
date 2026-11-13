@@ -1,4 +1,4 @@
-// Extração completa (só leitura) da API ReceitanetBX para o planejamento:
+// Extração completa (só leitura) da API ReceitanetBX para o planejamento (v1.1 — redeploy 13/11):
 // cadastro da empresa, escriturações (SPED), documentos declarados (chaves das EFDs),
 // resumo das NF-e guardadas, teses de crédito e cálculo do crédito recuperável.
 // NUNCA liga o ReceitanetBX nem pede arquivos à Receita: só lê o que já está no servidor.
