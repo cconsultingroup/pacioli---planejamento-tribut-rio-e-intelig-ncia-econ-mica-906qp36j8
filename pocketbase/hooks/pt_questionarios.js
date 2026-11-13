@@ -1,4 +1,4 @@
-// Questionário do cliente — Pacioli Planejamento Tributário (73767). v1.3
+// Questionário do cliente — Pacioli Planejamento Tributário (73767). v1.4 (força redeploy)
 // Rotas da EQUIPE (exigem login):
 //   GET    /backend/v1/pt/questionarios               — lista (estado, prazo, contagem)
 //   POST   /backend/v1/pt/questionarios               — gera para um planejamento (prefill + perguntas + token + checklist)
