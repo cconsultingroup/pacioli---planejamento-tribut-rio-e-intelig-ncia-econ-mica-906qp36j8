@@ -130,11 +130,6 @@ function MenuLateral({ aoNavegar }: { aoNavegar?: () => void }) {
   return (
     <div className="flex h-full flex-col px-3 py-5">
       <div className="mb-5 flex items-center gap-3 px-2">
-        <img
-          src={logo}
-          alt="C Consulting Group"
-          className="h-9 w-auto max-w-[110px] shrink-0 object-contain"
-        />
         <div className="leading-tight">
           <div className="font-display text-lg font-bold tracking-tight text-white">C CONT</div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--lateral-texto))]">
