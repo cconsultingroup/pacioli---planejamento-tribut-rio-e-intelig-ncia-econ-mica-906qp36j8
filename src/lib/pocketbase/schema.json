@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-13T12:24:50.326Z",
+  "generatedAt": "2026-12-01T13:11:30.924Z",
   "collections": [
     {
       "name": "users",
@@ -29,14 +29,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "admin",
@@ -84,14 +89,20 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ativa", "inativa"]
+          "selectValues": [
+            "ativa",
+            "inativa"
+          ]
         },
         {
           "name": "procuracao",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["sim", "nao"]
+          "selectValues": [
+            "sim",
+            "nao"
+          ]
         },
         {
           "name": "procuracao_validade",
@@ -117,21 +128,31 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "regime_tributacao",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["simples_nacional", "lucro_presumido", "lucro_real", "nao_informado"]
+          "selectValues": [
+            "simples_nacional",
+            "lucro_presumido",
+            "lucro_real",
+            "nao_informado"
+          ]
         },
         {
           "name": "vendedor_responsavel",
@@ -150,10 +171,15 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["sim", "nao"]
+          "selectValues": [
+            "sim",
+            "nao"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX `idx_empresas_cnpj` ON `empresas` (cnpj) WHERE cnpj != ''"]
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_empresas_cnpj` ON `empresas` (cnpj) WHERE cnpj != ''"
+      ]
     },
     {
       "name": "pt_planejamentos",
@@ -213,17 +239,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_pt_planejamentos_cnpj ON pt_planejamentos (cnpj)"]
+      "indexes": [
+        "CREATE INDEX idx_pt_planejamentos_cnpj ON pt_planejamentos (cnpj)"
+      ]
     },
     {
       "name": "pt_inteligencia",
@@ -265,17 +298,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_pt_inteligencia_mes ON pt_inteligencia (mes)"]
+      "indexes": [
+        "CREATE INDEX idx_pt_inteligencia_mes ON pt_inteligencia (mes)"
+      ]
     },
     {
       "name": "pt_estrategias_extra",
@@ -311,14 +351,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -377,14 +422,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": []
@@ -441,17 +491,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_pt_envios_created ON pt_envios (created)"]
+      "indexes": [
+        "CREATE INDEX idx_pt_envios_created ON pt_envios (created)"
+      ]
     },
     {
       "name": "pt_questionarios",
@@ -488,7 +545,13 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["rascunho", "enviado", "respondido_parcial", "respondido", "cancelado"]
+          "selectValues": [
+            "rascunho",
+            "enviado",
+            "respondido_parcial",
+            "respondido",
+            "cancelado"
+          ]
         },
         {
           "name": "canal_email",
@@ -568,14 +631,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -646,7 +714,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["pendente", "recebido", "nao_aplicavel"]
+          "selectValues": [
+            "pendente",
+            "recebido",
+            "nao_aplicavel"
+          ]
         },
         {
           "name": "recebido_em",
@@ -672,20 +744,727 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_pt_docspedido_cnpj ON pt_documentos_pedido (cnpj)",
         "CREATE INDEX idx_pt_docspedido_tipo ON pt_documentos_pedido (tipo_documento)",
         "CREATE INDEX idx_pt_docspedido_planejamento ON pt_documentos_pedido (planejamento)"
+      ]
+    },
+    {
+      "name": "stg_config",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "ativo",
+            "congelado"
+          ]
+        },
+        {
+          "name": "baseline_ref",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "baseline_versao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "baseline_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "congelado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "congelado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aviso",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_stg_config_chave ON stg_config (chave)"
+      ]
+    },
+    {
+      "name": "stg_snapshot",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "baseline_ref",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rotulo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contagens",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "total_registros",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_stg_snapshot_ref ON stg_snapshot (baseline_ref)"
+      ]
+    },
+    {
+      "name": "stg_diagnosticos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "view": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "create": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "update": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "delete": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'"
+      },
+      "fields": [
+        {
+          "name": "cnpj",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "periodo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "responsavel",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estagio",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "cadastro",
+            "coleta",
+            "diagnostico",
+            "pesquisa",
+            "simulacao",
+            "viabilidade",
+            "auditoria",
+            "entregue"
+          ]
+        },
+        {
+          "name": "dados",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "lacunas",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_stg_diag_cnpj ON stg_diagnosticos (cnpj)",
+        "CREATE INDEX idx_stg_diag_estagio ON stg_diagnosticos (estagio)"
+      ]
+    },
+    {
+      "name": "stg_oportunidades",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "view": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "create": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "update": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "delete": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'"
+      },
+      "fields": [
+        {
+          "name": "cnpj",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "diagnostico",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tributo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "IRPJ",
+            "CSLL",
+            "PIS",
+            "COFINS",
+            "ICMS",
+            "IPI",
+            "ISS",
+            "DAS",
+            "INSS",
+            "FGTS",
+            "IRRF",
+            "CBS",
+            "IBS",
+            "IS",
+            "IRPF",
+            "OUTROS"
+          ]
+        },
+        {
+          "name": "horizonte",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "passado",
+            "presente",
+            "futuro"
+          ]
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "credito_historico",
+            "economia_recorrente",
+            "oportunidade_futura"
+          ]
+        },
+        {
+          "name": "situacao_atual",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estrategia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fundamento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte_consultada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte_vigencia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "requisitos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "documentos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "periodo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "memoria",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "economia_estimada",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "investimento",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "custos_adicionais",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ganho_liquido",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "risco_juridico",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "baixo",
+            "medio",
+            "alto",
+            "critico"
+          ]
+        },
+        {
+          "name": "risco_operacional",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "baixo",
+            "medio",
+            "alto",
+            "critico"
+          ]
+        },
+        {
+          "name": "confianca",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "alta",
+            "media",
+            "baixa",
+            "hipotese"
+          ]
+        },
+        {
+          "name": "pendencias",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_implementacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "etapa",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "identificada",
+            "em-analise",
+            "recomendada",
+            "aprovada",
+            "implementada",
+            "realizada",
+            "descartada"
+          ]
+        },
+        {
+          "name": "validacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "pendente",
+            "aprovada",
+            "rejeitada"
+          ]
+        },
+        {
+          "name": "validada_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "validada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "chave_base",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_stg_op_cnpj ON stg_oportunidades (cnpj)",
+        "CREATE INDEX idx_stg_op_diagnostico ON stg_oportunidades (diagnostico)",
+        "CREATE INDEX idx_stg_op_etapa ON stg_oportunidades (etapa)"
+      ]
+    },
+    {
+      "name": "stg_fontes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "view": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "create": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "update": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "delete": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "orgao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "esfera",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "federal",
+            "estadual",
+            "municipal",
+            "judicial",
+            "administrativa"
+          ]
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "legislacao",
+            "jurisprudencia",
+            "consulta",
+            "convenio",
+            "informativo"
+          ]
+        },
+        {
+          "name": "escopo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "consultada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "situacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "a-conferir",
+            "conferida",
+            "indisponivel"
+          ]
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_stg_fontes_nome ON stg_fontes (nome)"
+      ]
+    },
+    {
+      "name": "stg_eventos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != '' && @collection.stg_config.chave = 'pacioli_strategic' && @collection.stg_config.modo = 'ativo'",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "acao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "entidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entidade_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detalhe",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "usuario",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_stg_eventos_acao ON stg_eventos (acao)"
       ]
     }
   ]

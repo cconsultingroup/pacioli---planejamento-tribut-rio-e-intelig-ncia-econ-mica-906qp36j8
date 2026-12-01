@@ -12,6 +12,7 @@ const EstrategiaPagina = lazy(() => import('@/planejamento/paginas/EstrategiaMan
 const Inteligencia = lazy(() => import('@/planejamento/paginas/Inteligencia'))
 const Destinatarios = lazy(() => import('@/planejamento/paginas/Destinatarios'))
 const Metodologia = lazy(() => import('@/planejamento/paginas/Metodologia'))
+const StrategicPainel = lazy(() => import('@/strategic/StrategicPainel'))
 
 export const BASE_PT = '/planejamento-tributario'
 
@@ -29,6 +30,7 @@ export default function PlanejamentoTributario() {
           <Route path="inteligencia" element={<Inteligencia />} />
           <Route path="destinatarios" element={<Destinatarios />} />
           <Route path="metodologia" element={<Metodologia />} />
+          <Route path="strategic" element={<StrategicPainel />} />
           <Route path="*" element={<Navigate to={BASE_PT} replace />} />
         </Routes>
       </Suspense>

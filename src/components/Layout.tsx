@@ -11,6 +11,7 @@ import {
   LogOut,
   Mail,
   Menu,
+  Sparkles,
   UserRound,
   X,
   type LucideIcon,
@@ -55,6 +56,13 @@ const MODULOS: Item[] = [
     icone: BrainCircuit,
     cor: 'text-[hsl(var(--lateral-lilas))]',
     ativo: (c) => c.startsWith(BASE + '/inteligencia'),
+  },
+  {
+    rota: BASE + '/strategic',
+    rotulo: 'Pacioli Strategic',
+    icone: Sparkles,
+    cor: 'text-[hsl(var(--lateral-ouro))]',
+    ativo: (c) => c.startsWith(BASE + '/strategic'),
   },
   {
     rota: BASE + '/destinatarios',
