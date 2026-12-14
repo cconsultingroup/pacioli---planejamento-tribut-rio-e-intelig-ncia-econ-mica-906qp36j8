@@ -10,6 +10,7 @@ interface Fonte {
   titulo: string
   url: string
   estado: 'consultada' | 'indisponivel'
+  motivo?: string
 }
 
 interface Proposta {
@@ -113,6 +114,20 @@ const PAPEIS: [string, string][] = [
   ['negocios', 'Negócios e custos'],
 ]
 
+const NOME_PAPEL: Record<string, string> = {
+  tributario: 'Tributário',
+  societario: 'Societário',
+  negocios: 'Negócios e custos',
+  consolidador: 'Consolidação',
+}
+
+const ESTADO_PAPEL: Record<string, string> = {
+  pendente: 'na fila',
+  executando: 'trabalhando agora',
+  concluido: 'concluído',
+  erro: 'falhou',
+}
+
 const nomeRisco: Record<string, string> = {
   baixo: 'Baixo',
   medio: 'Médio',
@@ -157,6 +172,16 @@ export function AbaMesa({ id }: { id: string }) {
     }
   }, [])
 
+  const recarregar = useCallback(async (): Promise<Rodada | null> => {
+    try {
+      const r = await pedir<{ rodada: Rodada | null }>('/backend/v1/pt/mesa/' + id + '/ultima')
+      if (vivo.current) setRodada(r.rodada)
+      return r.rodada
+    } catch {
+      return null
+    }
+  }, [id])
+
   // Reabre a última rodada sem gastar modelo.
   useEffect(() => {
     let ativo = true
@@ -176,14 +201,37 @@ export function AbaMesa({ id }: { id: string }) {
     }
   }, [id])
 
-  const recarregar = useCallback(async () => {
-    try {
-      const r = await pedir<{ rodada: Rodada | null }>('/backend/v1/pt/mesa/' + id + '/ultima')
-      if (vivo.current) setRodada(r.rodada)
-    } catch {
-      /* mantém o que já está na tela */
+  // A fila roda no servidor (cron): a tela só acompanha até sair de 'pendente'/'executando'.
+  async function esperar(papeis: string[], limiteMs: number) {
+    const fim = Date.now() + limiteMs
+    let ultimoAviso = ''
+    while (Date.now() < fim) {
+      await new Promise((r) => setTimeout(r, 5000))
+      if (!vivo.current) return 'cancelado'
+      const atual = await recarregar()
+      const porPapel: Record<string, string> = {}
+      for (const p of atual?.pareceres || []) porPapel[p.papel] = p.estado
+      const pendentes = papeis.filter((x) => {
+        const st = porPapel[x]
+        return st === 'pendente' || st === 'executando' || st === undefined
+      })
+      if (!pendentes.length) return 'pronto'
+      const andamento = pendentes
+        .map(
+          (x) =>
+            (NOME_PAPEL[x] || x).toLowerCase() +
+            ' (' +
+            (ESTADO_PAPEL[porPapel[x]] || 'aguardando') +
+            ')',
+        )
+        .join(', ')
+      if (andamento !== ultimoAviso) {
+        ultimoAviso = andamento
+        setEtapa('Aguardando o servidor: ' + andamento + '…')
+      }
     }
-  }, [id])
+    return 'tempo'
+  }
 
   async function rodar() {
     if (rodando) return
@@ -201,33 +249,40 @@ export function AbaMesa({ id }: { id: string }) {
       setEtapa('Coletando as fontes oficiais de cada especialista…')
       await pedir('/backend/v1/pt/mesa/' + exec + '/coletar', { method: 'POST', body: '{}' })
 
-      const falhas: string[] = []
-      for (const [papel, nome] of PAPEIS) {
-        setEtapa('Pesquisando: ' + nome + '…')
-        try {
-          await pedir('/backend/v1/pt/mesa/' + exec + '/parecer', {
-            method: 'POST',
-            body: JSON.stringify({ papel }),
-          })
-        } catch {
-          falhas.push(nome)
-        }
-        await recarregar()
+      const papeis = PAPEIS.map((p) => p[0])
+      for (const papel of papeis) {
+        await pedir('/backend/v1/pt/mesa/' + exec + '/parecer', {
+          method: 'POST',
+          body: JSON.stringify({ papel }),
+        })
+      }
+      setEtapa('Os três especialistas estão pesquisando…')
+      const r1 = await esperar(papeis, 9 * 60 * 1000)
+      if (r1 === 'tempo') {
+        erroAtual.current =
+          'A pesquisa ainda não terminou no servidor. Ela continua rodando: volte a esta aba em alguns minutos para ver o resultado.'
+        setErro(erroAtual.current)
+        return
       }
 
       setEtapa('Consolidando os pareceres e aplicando a regra do custo…')
-      try {
-        await pedir('/backend/v1/pt/mesa/' + exec + '/consolidar', { method: 'POST', body: '{}' })
-      } catch (e) {
-        if (falhas.length === PAPEIS.length) throw e
+      await pedir('/backend/v1/pt/mesa/' + exec + '/consolidar', { method: 'POST', body: '{}' })
+      const r2 = await esperar(['consolidador'], 6 * 60 * 1000)
+
+      const final = await recarregar()
+      const pendencias = (final?.pareceres || []).filter(
+        (p) => p.papel !== 'consolidador' && p.estado !== 'concluido',
+      )
+      if (pendencias.length) {
         erroAtual.current =
-          'O consolidador não concluiu. Os pareceres dos especialistas já estão salvos: ' +
-          'você pode repetir a consolidação sem refazer a pesquisa.'
+          'Sem parecer de: ' +
+          pendencias.map((p) => NOME_PAPEL[p.papel] || p.papel).join(', ') +
+          '. Os demais foram salvos e a consolidação usa o que existe.'
         setErro(erroAtual.current)
       }
-      await recarregar()
-      if (falhas.length && !erroAtual.current) {
-        erroAtual.current = 'Sem parecer de: ' + falhas.join(', ') + '. Os demais foram salvos.'
+      if (r2 === 'tempo' && !erroAtual.current) {
+        erroAtual.current =
+          'A consolidação ainda está rodando no servidor. Os pareceres já estão salvos: volte em alguns minutos.'
         setErro(erroAtual.current)
       }
     } catch (err) {
@@ -239,6 +294,7 @@ export function AbaMesa({ id }: { id: string }) {
         setRodando(false)
         setEtapa('')
       }
+      await recarregar()
     }
   }
 
@@ -296,8 +352,8 @@ export function AbaMesa({ id }: { id: string }) {
             <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
               {etapa}
               <div className="mt-1 text-xs text-muted-foreground">
-                São quatro etapas em sequência. Cada especialista leva de 30 s a 1 min; pode deixar
-                esta aba aberta.
+                O trabalho roda no servidor. São quatro etapas em sequência, de 30 s a 2 min cada;
+                pode deixar esta aba aberta.
               </div>
             </div>
           )}
@@ -305,7 +361,34 @@ export function AbaMesa({ id }: { id: string }) {
         </CardContent>
       </Card>
 
-      {totais && (
+      {pareceres.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {PAPEIS.map(([chave, nome]) => ({ chave, nome }))
+            .concat([{ chave: 'consolidador', nome: 'Consolidação' }])
+            .map(({ chave, nome }) => {
+              const st = pareceres.find((p) => p.papel === chave)?.estado || 'nao-iniciado'
+              const cor =
+                st === 'concluido'
+                  ? 'border-ok/40 bg-ok/10 text-ok'
+                  : st === 'erro'
+                    ? 'border-risco/40 bg-risco/10 text-risco'
+                    : st === 'executando'
+                      ? 'border-primary/40 bg-primary/10 text-primary'
+                      : 'border-border bg-muted/40 text-muted-foreground'
+              const rotulo = st === 'nao-iniciado' ? 'não iniciado' : ESTADO_PAPEL[st] || st
+              return (
+                <span
+                  key={chave}
+                  className={'rounded-full border px-3 py-1 text-xs font-medium ' + cor}
+                >
+                  {nome}: {rotulo}
+                </span>
+              )
+            })}
+        </div>
+      )}
+
+      {totais && plano && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Kpi
             titulo={'Benefício aprovado em ' + totais.janelaMeses + ' meses'}
@@ -322,6 +405,7 @@ export function AbaMesa({ id }: { id: string }) {
             titulo="Líquido"
             valor={brl(totais.liquidoAprovado36)}
             detalhe="Benefício fiscal menos custo completo"
+            destaque={totais.liquidoAprovado36 > 0}
           />
           <Kpi
             titulo="Fora da conta"
@@ -432,7 +516,7 @@ export function AbaMesa({ id }: { id: string }) {
                       <span className="font-medium">{p.ref}</span>
                       <span className="text-muted-foreground">{p.titulo}</span>
                       <span className="text-xs text-muted-foreground">
-                        · {p.papel} · elegibilidade {p.elegibilidade}
+                        · {NOME_PAPEL[p.papel] || p.papel} · elegibilidade {p.elegibilidade}
                       </span>
                     </div>
                     <p className="mt-1 whitespace-pre-line">{p.tese}</p>
@@ -539,11 +623,11 @@ export function AbaMesa({ id }: { id: string }) {
               .map((p) => (
                 <details key={p.papel} className="rounded-lg border p-3">
                   <summary className="cursor-pointer font-medium">
-                    {PAPEIS.find((x) => x[0] === p.papel)?.[1] || p.papel}
+                    {NOME_PAPEL[p.papel] || p.papel}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">
                       {p.estado === 'concluido'
                         ? (p.conteudo?.propostas?.length || 0) + ' proposta(s)'
-                        : 'sem parecer'}
+                        : ESTADO_PAPEL[p.estado] || 'sem parecer'}
                     </span>
                   </summary>
                   <div className="mt-3 space-y-2">
@@ -592,7 +676,8 @@ export function AbaMesa({ id }: { id: string }) {
                   {f.id} · {f.titulo}
                 </a>
                 <span className="text-xs text-muted-foreground">
-                  {f.estado === 'consultada' ? 'consultada' : 'não respondeu'} · {f.papel}
+                  {f.estado === 'consultada' ? 'consultada' : 'não respondeu'}
+                  {f.motivo ? ' (' + f.motivo + ')' : ''} · {f.papel}
                 </span>
               </div>
             ))}
