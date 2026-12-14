@@ -8,6 +8,7 @@ import { AbaPerfil } from '@/planejamento/components/plan/aba-perfil'
 import { AbaQuestionario } from '@/planejamento/components/plan/aba-questionario'
 import { AbaServidor } from '@/planejamento/components/plan/aba-servidor'
 import { AbaAgenteEstrategico } from '@/planejamento/components/plan/aba-agente-estrategico'
+import { AbaMesa } from '@/planejamento/components/plan/aba-mesa'
 import { AbaRegimes } from '@/planejamento/components/plan/aba-regimes'
 import { AbaEstrategias } from '@/planejamento/components/plan/aba-estrategias'
 import { AbaDossie } from '@/planejamento/components/plan/aba-dossie'
@@ -32,6 +33,7 @@ const ABAS: [string, string][] = [
   ['relatorios', '7. Relatórios e respostas'],
   ['servidor', '8. Servidor ReceitanetBX'],
   ['agente-estrategico', 'Agente estratégico'],
+  ['mesa', '9. Mesa de agentes'],
 ]
 
 export type Alterar = (f: (p: Planejamento) => Planejamento) => void
@@ -205,6 +207,7 @@ export default function PaginaPlanejamento() {
       {aba === 'agente-estrategico' && (
         <AbaAgenteEstrategico key={pl.id} id={pl.id} ufAtual={pl.perfil.uf} />
       )}
+      {aba === 'mesa' && <AbaMesa key={pl.id} id={pl.id} />}
       {aba === 'regimes' && (
         <AbaRegimes pl={pl} mapa={mapa} alterar={alterar} abrir={(n) => ir(`estrategia-${n}`)} />
       )}
