@@ -48,6 +48,7 @@ routerAdd(
     // O pedido já vai pronto: o worker não precisa remontar nada.
     const pedido = {
       papel: papel,
+      solicitante: e.auth.id,
       contexto: contexto,
       fontes: minhas.map((f) => ({
         id: f.id,

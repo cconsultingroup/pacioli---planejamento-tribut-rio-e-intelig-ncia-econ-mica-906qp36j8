@@ -63,6 +63,7 @@ routerAdd(
       })
 
     const pedido = {
+      solicitante: e.auth.id,
       contexto: contexto,
       pareceres: pareceres.map((p) => ({
         papel: p.papel,

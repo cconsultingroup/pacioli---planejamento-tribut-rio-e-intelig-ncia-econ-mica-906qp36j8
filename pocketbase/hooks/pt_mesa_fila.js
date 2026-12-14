@@ -91,9 +91,20 @@ cronAdd('pt_mesa_fila', '* * * * *', () => {
   let erroModelo = ''
 
   try {
-    // user_id fixo do próprio sistema: o parecer é trabalho interno, não conversa de usuário.
+    // user_id tem de ser um usuário REAL da coleção users: o runtime valida antes de
+    // chamar o modelo (com um id inventado ele responde "user not found").
+    let dono = String(pedido.solicitante || '')
+    if (!dono) {
+      try {
+        const lista = $app.findRecordsByFilter('users', 'ativo != false', 'created', 1, 0)
+        if (lista && lista.length) dono = lista[0].id
+      } catch (err) {
+        dono = ''
+      }
+    }
+    if (!dono) throw new Error('Sem usuário válido para executar o parecer.')
     const r = $ai.agent(SLUGS[papel]).chat({
-      user_id: 'sistema-mesa',
+      user_id: dono,
       message: JSON.stringify(pedido),
     })
     bruto = String((r && r.content) || '')
