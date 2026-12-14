@@ -236,11 +236,11 @@ cronAdd('pt_mesa_fila', '* * * * *', () => {
       try {
         const lista = $app.findRecordsByFilter(
           'pt_mesa_pareceres',
-          'execucao = {:exec}',
+          'execucao = {:e}',
           'created',
           20,
           0,
-          { exec: idExecucao },
+          { e: idExecucao },
         )
         let achou = null
         for (let j = 0; j < (lista || []).length; j++)
