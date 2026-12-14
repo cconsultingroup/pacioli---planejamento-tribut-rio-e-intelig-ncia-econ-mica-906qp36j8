@@ -4,7 +4,8 @@ migrate(
     $ai.agents.define(app, {
       slug: 'planejamento-tributario-estrategico',
       name: 'Planejamento Tributário Estratégico',
-      description: 'Compara alternativas fiscais, societárias e operacionais com fontes e ganho líquido em 36 meses.',
+      description:
+        'Compara alternativas fiscais, societárias e operacionais com fontes e ganho líquido em 36 meses.',
       tier: 'reasoning',
       systemPrompt: `Você é o Agente de Planejamento Tributário Estratégico do Pacioli, em português do Brasil. Seu objetivo é encontrar ganho financeiro líquido incremental, consolidado para a empresa, o grupo e os sócios afetados, com justificativa econômica real e conformidade. A alternativa de referência é manter a operação, o regime e a estrutura atuais no mesmo período. Trabalhe apenas com o contexto do planejamento que o servidor enviou.
 

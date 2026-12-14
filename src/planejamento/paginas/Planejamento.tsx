@@ -202,7 +202,9 @@ export default function PaginaPlanejamento() {
         </>
       )}
       {aba === 'servidor' && <AbaServidor pl={pl} />}
-      {aba === 'agente-estrategico' && <AbaAgenteEstrategico key={pl.id} id={pl.id} ufAtual={pl.perfil.uf} />}
+      {aba === 'agente-estrategico' && (
+        <AbaAgenteEstrategico key={pl.id} id={pl.id} ufAtual={pl.perfil.uf} />
+      )}
       {aba === 'regimes' && (
         <AbaRegimes pl={pl} mapa={mapa} alterar={alterar} abrir={(n) => ir(`estrategia-${n}`)} />
       )}
