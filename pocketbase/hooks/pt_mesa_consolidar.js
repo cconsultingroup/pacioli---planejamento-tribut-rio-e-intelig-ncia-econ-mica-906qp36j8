@@ -46,11 +46,13 @@ routerAdd(
       try {
         const r = $app.findFirstRecordByFilter(
           'pt_mesa_pareceres',
-          'execucao = {:exec} && papel = {:papel} && estado = {:ok}',
-          { exec: idExecucao, papel: papeis[i], ok: 'concluido' },
+          'execucao = {:exec} && papel = {:papel}',
+          { exec: idExecucao, papel: papeis[i] },
         )
         const c = lerJson(r, 'conteudo', {})
-        if (c && Array.isArray(c.propostas)) pareceres.push({ papel: papeis[i], conteudo: c })
+        // O estado é conferido em código: filtrar por ele na consulta se mostrou instável.
+        if (r.getString('estado') === 'concluido' && c && Array.isArray(c.propostas))
+          pareceres.push({ papel: papeis[i], conteudo: c })
         else faltando.push(papeis[i])
       } catch (err) {
         faltando.push(papeis[i])
