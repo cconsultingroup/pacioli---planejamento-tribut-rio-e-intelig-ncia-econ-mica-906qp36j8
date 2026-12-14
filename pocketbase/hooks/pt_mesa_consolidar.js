@@ -44,18 +44,17 @@ routerAdd(
     const faltando = []
     for (let i = 0; i < papeis.length; i++) {
       try {
-        const lista = $app.findRecordsByFilter(
-          'pt_mesa_pareceres',
-          'execucao = {:e}',
-          'created',
-          20,
-          0,
-          { e: idExecucao },
-        )
+        // Sem filtro na consulta: o placeholder já falhou aqui duas vezes. Filtra em código.
+        const lista = $app.findRecordsByFilter('pt_mesa_pareceres', '', 'created', 300, 0)
         let achou = null
         for (let j = 0; j < (lista || []).length; j++) {
           const x = lista[j]
-          if (x.getString('papel') === papeis[i] && x.getString('estado') === 'concluido') achou = x
+          if (
+            x.getString('execucao') === idExecucao &&
+            x.getString('papel') === papeis[i] &&
+            x.getString('estado') === 'concluido'
+          )
+            achou = x
         }
         if (!achou) {
           faltando.push(papeis[i])
