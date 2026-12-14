@@ -2,6 +2,8 @@ routerAdd(
   'POST',
   '/backend/v1/pt/agente-estrategico/{id}',
   (e) => {
+    if (!e.auth || e.auth.collection().name !== 'users')
+      return e.json(401, { erro: 'Sessão expirada.' })
     const papel = e.auth.getString('role')
     if (e.auth.get('ativo') === false || (papel && papel !== 'dev' && papel !== 'tributarista'))
       return e.json(403, { erro: 'Acesso restrito à equipe técnica ativa.' })
@@ -403,5 +405,5 @@ routerAdd(
       })
     }
   },
-  $apis.requireAuth('users'),
+  $apis.requireAuth(),
 )

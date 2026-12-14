@@ -1,18 +1,14 @@
 // Painel do Pacioli Strategic — ADIÇÃO ao Pacioli. Não altera nenhuma tela existente.
-// Carrega diagnóstico, oportunidades, regimes e reforma; a trava de segurança fica no topo.
-import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Lock, Play, Unlock } from 'lucide-react'
+// Carrega diagnóstico, oportunidades, regimes e reforma.
+import { useState } from 'react'
+import { AlertTriangle, Play } from 'lucide-react'
 import { Badge } from '@/planejamento/ui/badge'
 import { Button } from '@/planejamento/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/planejamento/ui/card'
-import { Skeleton } from '@/planejamento/ui/skeleton'
 import { brl } from '@/planejamento/components/comuns'
 import {
-  type EstadoTrava,
   type PerfilStrategic,
   type ResultadoStrategic,
-  lerTrava,
-  mudarTrava,
   perfilStrategicVazio,
   simular,
 } from '@/strategic/lib/api'
@@ -73,7 +69,6 @@ const NOME_CLASSE: Record<string, string> = {
 }
 
 export default function StrategicPainel() {
-  const [trava, setTrava] = useState<EstadoTrava | null>(null)
   const [perfil, setPerfil] = useState<PerfilStrategic>(perfilStrategicVazio())
   const [cnpj, setCnpj] = useState('')
   const [nome, setNome] = useState('')
@@ -87,19 +82,6 @@ export default function StrategicPainel() {
   const [res, setRes] = useState<ResultadoStrategic | null>(null)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const [mudando, setMudando] = useState(false)
-
-  const carregarTrava = useCallback(() => {
-    lerTrava()
-      .then(setTrava)
-      .catch((e: Error) => setErro(e.message))
-  }, [])
-
-  useEffect(() => {
-    carregarTrava()
-  }, [carregarTrava])
-
-  const congelado = trava?.modo === 'congelado'
 
   async function calcular() {
     setErro('')
@@ -111,20 +93,6 @@ export default function StrategicPainel() {
       setErro((e as Error).message)
     } finally {
       setCarregando(false)
-    }
-  }
-
-  async function alternarTrava() {
-    setMudando(true)
-    setErro('')
-    try {
-      const alvo = congelado ? 'ativo' : 'congelado'
-      await mudarTrava(alvo, alvo === 'congelado' ? 'Parada solicitada pelo administrador.' : '')
-      carregarTrava()
-    } catch (e) {
-      setErro((e as Error).message)
-    } finally {
-      setMudando(false)
     }
   }
 
@@ -142,49 +110,6 @@ export default function StrategicPainel() {
         </p>
       </div>
 
-      {/* ---- TRAVA DE SEGURANÇA ---- */}
-      {trava == null ? (
-        <Skeleton className="h-20 w-full" />
-      ) : (
-        <Card className={congelado ? 'border-risco/40 bg-risco/5' : 'border-ok/30 bg-ok/5'}>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {congelado ? (
-                  <Lock className="size-4 text-risco" />
-                ) : (
-                  <Unlock className="size-4 text-ok" />
-                )}
-                <span className="font-semibold">
-                  {congelado ? 'Strategic congelado' : 'Strategic ativo'}
-                </span>
-                <Selo
-                  texto={`Ponto de retorno ${trava.baselineVersao || '—'} (${trava.baselineRef || '—'})`}
-                  tom="secondary"
-                />
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {congelado
-                  ? `Nada é calculado nem gravado. ${trava.motivo || ''}`
-                  : 'Congelar para o Strategic por inteiro: as rotas param e as tabelas do módulo recusam gravação no banco, não só na tela. O Pacioli continua funcionando normalmente.'}
-              </p>
-              {trava.aviso && (
-                <p className="text-[11px] leading-tight text-muted-foreground">{trava.aviso}</p>
-              )}
-            </div>
-            <Button
-              size="sm"
-              variant={congelado ? 'default' : 'outline'}
-              onClick={alternarTrava}
-              disabled={mudando}
-            >
-              {congelado ? <Play /> : <Lock />}
-              {mudando ? 'Aplicando…' : congelado ? 'Descongelar' : 'Congelar Strategic'}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
       {erro && (
         <div className="rounded-lg border border-risco/30 bg-risco/5 px-3 py-2 text-sm text-risco">
           {erro}
@@ -195,7 +120,7 @@ export default function StrategicPainel() {
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle>1. Perfil para a simulação</CardTitle>
-          <Button size="sm" onClick={calcular} disabled={carregando || congelado}>
+          <Button size="sm" onClick={calcular} disabled={carregando}>
             <Play /> {carregando ? 'Calculando…' : 'Calcular'}
           </Button>
         </CardHeader>

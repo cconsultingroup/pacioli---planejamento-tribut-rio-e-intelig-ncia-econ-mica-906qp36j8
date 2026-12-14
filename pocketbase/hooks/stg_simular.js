@@ -1,7 +1,6 @@
 // POST /backend/v1/stg/simular — motor determinístico do Pacioli Strategic.
 // Só calcula o que foi informado. NÃO grava no Pacioli, não emite declaração,
 // não pede arquivo à Receita e não dispara consulta cobrada.
-// TRAVA: com stg_config.modo = 'congelado' responde 423 e não calcula nada.
 // Todo o código vive DENTRO do callback: o JSVM do PocketBase não enxerga
 // declaração de topo em tempo de execução.
 routerAdd(
@@ -9,25 +8,6 @@ routerAdd(
   '/backend/v1/stg/simular',
   (e) => {
     if (!e.auth) return e.json(401, { erro: 'Sessão expirada.' })
-
-    // ---- TRAVA (fail-closed: sem configuração legível, não calcula) ----
-    var modo = 'congelado'
-    var motivoTrava = 'configuração ausente'
-    try {
-      var cfg = $app.findFirstRecordByData('stg_config', 'chave', 'pacioli_strategic')
-      modo = cfg.getString('modo') || 'ativo'
-      motivoTrava = cfg.getString('motivo') || 'sem motivo registrado'
-    } catch (err) {
-      modo = 'congelado'
-    }
-    if (modo !== 'ativo')
-      return e.json(423, {
-        erro:
-          'Pacioli Strategic congelado: a trava está ligada (' +
-          motivoTrava +
-          '). Nada é calculado nem gravado enquanto estiver congelado.',
-        modo: modo,
-      })
 
     var b = {}
     try {

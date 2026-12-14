@@ -153,18 +153,6 @@ export const perfilStrategicVazio = (): PerfilStrategic =>
     encargoPatronal: null,
   }) as unknown as PerfilStrategic
 
-export interface EstadoTrava {
-  modo: 'ativo' | 'congelado'
-  baselineRef?: string
-  baselineVersao?: string
-  baselineEm?: string
-  congeladoEm?: string
-  congeladoPor?: string
-  motivo?: string
-  aviso?: string
-  snapshots?: { em: string; rotulo: string; total: number }[]
-}
-
 function token(): Record<string, string> {
   return pb.authStore.token ? { Authorization: pb.authStore.token } : {}
 }
@@ -183,14 +171,6 @@ export async function chamar<T>(rota: string, init?: RequestInit): Promise<T> {
   }
   return corpo as T
 }
-
-export const lerTrava = () => chamar<EstadoTrava>('/backend/v1/stg/modo')
-
-export const mudarTrava = (modo: 'ativo' | 'congelado', motivo?: string) =>
-  chamar<{ ok: boolean; modo: string; antes: string }>('/backend/v1/stg/modo', {
-    method: 'POST',
-    body: JSON.stringify({ modo, motivo }),
-  })
 
 export const simular = (corpo: {
   cnpj: string
