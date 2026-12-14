@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import Empresas from './pages/Empresas'
 import Login from './pages/Login'
 import RedefinirSenha from './pages/RedefinirSenha'
+import ConfirmarEmail from './pages/ConfirmarEmail'
 import NotFound from './pages/NotFound'
 import Usuarios from './pages/Usuarios'
 import Layout from './components/Layout'
@@ -26,6 +27,7 @@ const App = () => (
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/q/:token" element={<QPublico />} />
         <Route element={<Layout />}>
           <Route path="/" element={<Navigate to="/planejamento-tributario" replace />} />

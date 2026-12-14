@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import logo from '@/planejamento/assets/logo-consulting.png'
 import EsqueciSenhaDialog from '@/components/EsqueciSenhaDialog'
+import CadastrarContaDialog from '@/components/CadastrarContaDialog'
 
 export default function Login() {
   const nav = useNavigate()
@@ -17,6 +18,9 @@ export default function Login() {
   const [senha, setSenha] = useState('')
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [esqueciAberto, setEsqueciAberto] = useState(false)
+  const [cadastrarAberto, setCadastrarAberto] = useState(false)
+  const [precisaConfirmar, setPrecisaConfirmar] = useState(false)
+  const [reenviando, setReenviando] = useState(false)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [primeiro, setPrimeiro] = useState(false)
@@ -49,11 +53,30 @@ export default function Login() {
       nav(destino, { replace: true })
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
-      setErro(
-        primeiro && msg ? msg : msg.includes('desativado') ? msg : 'E-mail ou senha inválidos.',
-      )
+      if (msg.toLowerCase().includes('confirm') || msg.toLowerCase().includes('verify')) {
+        setPrecisaConfirmar(true)
+        setErro('Confirme o seu e-mail antes de entrar. Enviamos um link para o seu e-mail.')
+      } else {
+        setPrecisaConfirmar(false)
+        setErro(
+          primeiro && msg ? msg : msg.includes('desativado') ? msg : 'E-mail ou senha inválidos.',
+        )
+      }
     } finally {
       setEnviando(false)
+    }
+  }
+
+  async function reenviarConfirmacao() {
+    setReenviando(true)
+    try {
+      await pb.collection('users').requestVerification(email.trim().toLowerCase())
+      setErro('Enviamos um novo link de confirmação para o seu e-mail.')
+      setPrecisaConfirmar(false)
+    } catch {
+      setErro('Não foi possível reenviar o link agora. Tente novamente.')
+    } finally {
+      setReenviando(false)
     }
   }
 
@@ -126,17 +149,38 @@ export default function Login() {
             </div>
           </label>
           {erro && <p className="rounded-md bg-risco/10 px-3 py-2 text-sm text-risco">{erro}</p>}
+          {precisaConfirmar && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={reenviarConfirmacao}
+              disabled={reenviando}
+            >
+              {reenviando ? 'Reenviando…' : 'Reenviar link de confirmação'}
+            </Button>
+          )}
           <Button type="submit" className="w-full" disabled={enviando}>
             {enviando ? 'Aguarde…' : primeiro ? 'Criar acesso e entrar' : 'Entrar'}
           </Button>
           {!primeiro && (
-            <div className="text-center">
+            <div className="flex items-center justify-center gap-4 text-sm">
               <button
                 type="button"
                 onClick={() => setEsqueciAberto(true)}
-                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
                 Esqueci minha senha
+              </button>
+              <span aria-hidden className="text-muted-foreground/50">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => setCadastrarAberto(true)}
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Criar conta
               </button>
             </div>
           )}
@@ -148,6 +192,13 @@ export default function Login() {
           <EsqueciSenhaDialog
             aberto={esqueciAberto}
             onAbertoChange={setEsqueciAberto}
+            emailInicial={email}
+          />
+        )}
+        {!primeiro && (
+          <CadastrarContaDialog
+            aberto={cadastrarAberto}
+            onAbertoChange={setCadastrarAberto}
             emailInicial={email}
           />
         )}
