@@ -1,6 +1,7 @@
 // Mesa de agentes — PASSO 2: coleta as fontes oficiais que os especialistas vão poder citar.
-// Só páginas oficiais (gov.br, leg.br e afins). A falha de uma página não invalida as outras:
-// cada uma vira um item com o estado real e a proposta que dependia dela fica com a base a confirmar.
+// Só páginas oficiais (.gov.br, Receita, Senado) e só as que respondem de fato deste servidor:
+// as que dão timeout ou bloqueio de robô ficam de fora em vez de aparecer como "não respondeu".
+// A falha de uma página não invalida as outras: cada uma vira um item com o estado real.
 routerAdd(
   'POST',
   '/backend/v1/pt/mesa/{execucao}/coletar',
@@ -41,12 +42,13 @@ routerAdd(
     const consultar = (papel, titulo, url) => {
       let trecho = ''
       let estado = 'indisponivel'
+      let motivo = ''
       try {
         const r = $http.send({
           url: url,
           method: 'GET',
           headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Pacioli/1.0)' },
-          timeout: 6,
+          timeout: 12,
         })
         if (r.statusCode >= 200 && r.statusCode < 300) {
           const html = new TextDecoder().decode(Uint8Array.from(r.body).slice(0, 1200000))
@@ -59,11 +61,16 @@ routerAdd(
           const principal = html.match(
             /<(?:main|article)\b[^>]*>([\s\S]*?)<\/(?:main|article)\s*>/i,
           )
-          trecho = visivel(principal ? principal[1] : html).slice(0, 5000)
+          trecho = visivel(principal ? principal[1] : html).slice(0, 4500)
           if (trecho.length >= 120) estado = 'consultada'
+          else motivo = 'a página respondeu, mas sem texto aproveitável'
+        } else if (r.statusCode === 429) {
+          motivo = 'o portal recusou a consulta automatizada (429)'
+        } else {
+          motivo = 'HTTP ' + r.statusCode
         }
       } catch (err) {
-        // A falha de uma página não derruba a coleta.
+        motivo = 'não respondeu dentro do tempo'
       }
       fontes.push({
         id: 'F' + (fontes.length + 1),
@@ -71,6 +78,7 @@ routerAdd(
         titulo: titulo,
         url: url,
         estado: estado,
+        motivo: motivo,
         trecho: estado === 'consultada' ? trecho : '',
       })
     }
@@ -83,38 +91,34 @@ routerAdd(
     )
     consultar(
       'tributario',
-      'Câmara dos Deputados — Lei Complementar 123/2006 (Simples Nacional)',
-      'https://www2.camara.leg.br/legin/fed/leicom/2006/leicomplementar-123-14-dezembro-2006-548099-norma-pl.html',
+      'Receita Federal — legislação tributária federal',
+      'https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao',
     )
     consultar(
       'tributario',
-      'CONFAZ — convênios e regimes especiais de ICMS',
-      'https://www.confaz.fazenda.gov.br/legislacao/convenios',
+      'Receita Federal — normas e soluções de consulta (Sijut)',
+      'https://normas.receita.fazenda.gov.br/sijut2consulta/',
     )
 
     // ---------------------------------------------------------------- societário
     consultar(
       'societario',
-      'DREI — legislação do registro empresarial',
-      'https://www.gov.br/empresas-e-negocios/pt-br/drei/legislacao',
+      'Receita Federal — IRPF: bens, ganho de capital e sucessão',
+      'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda',
     )
     consultar(
       'societario',
-      'Receita Federal — bens e direitos e ganho de capital',
-      'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/bens-e-direitos',
+      'Senado Federal — acompanhamento legislativo',
+      'https://www12.senado.leg.br/noticias',
     )
 
     // ---------------------------------------------------------------- negócios
     consultar(
       'negocios',
-      'IBGE/CONCLA — classificação oficial CNAE',
-      'https://concla.ibge.gov.br/busca-online-cnae.html',
-    )
-    consultar(
-      'negocios',
-      'Gov.br — abrir e manter empresa',
+      'Gov.br — empresas e negócios',
       'https://www.gov.br/empresas-e-negocios/pt-br',
     )
+    consultar('negocios', 'Gov.br — portal de serviços', 'https://www.gov.br/pt-br')
 
     if (!fontes.some((f) => f.estado === 'consultada'))
       avisos.push(
@@ -122,10 +126,10 @@ routerAdd(
       )
     else if (fontes.some((f) => f.estado !== 'consultada'))
       avisos.push(
-        'Algumas páginas oficiais não responderam nesta coleta: as propostas que dependiam delas ficam com a base legal a confirmar.',
+        'Algumas páginas oficiais não responderam nesta coleta. As propostas que dependiam delas ficam com a base legal a confirmar.',
       )
     avisos.push(
-      'A coleta lê apenas páginas oficiais. Legislação estadual e municipal do caso precisa ser confirmada no portal do fisco correspondente antes de executar qualquer proposta.',
+      'A coleta lê páginas oficiais federais. Legislação estadual e municipal do caso (ICMS, ISS, incentivo local) precisa ser confirmada no portal do fisco correspondente antes de executar qualquer proposta.',
     )
 
     try {
@@ -142,6 +146,7 @@ routerAdd(
           titulo: f.titulo,
           url: f.url,
           estado: f.estado,
+          motivo: f.motivo,
         })),
         avisos: avisos,
       })
