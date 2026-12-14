@@ -234,12 +234,19 @@ cronAdd('pt_mesa_fila', '* * * * *', () => {
     const papeis = ['tributario', 'societario', 'negocios']
     for (let i = 0; i < papeis.length; i++) {
       try {
-        const r = $app.findFirstRecordByFilter(
+        const lista = $app.findRecordsByFilter(
           'pt_mesa_pareceres',
-          'execucao = {:exec} && papel = {:papel}',
-          { exec: idExecucao, papel: papeis[i] },
+          'execucao = {:exec}',
+          'created',
+          20,
+          0,
+          { exec: idExecucao },
         )
-        const c = lerJson(r, 'conteudo', {})
+        let achou = null
+        for (let j = 0; j < (lista || []).length; j++)
+          if (lista[j].getString('papel') === papeis[i]) achou = lista[j]
+        if (!achou) continue
+        const c = lerJson(achou, 'conteudo', {})
         const props = (c && c.propostas) || []
         for (let j = 0; j < props.length; j++) propostasPorRef[String(props[j].ref)] = props[j]
         const cs = (c && c.custos) || []

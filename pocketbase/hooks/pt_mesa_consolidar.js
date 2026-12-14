@@ -44,15 +44,25 @@ routerAdd(
     const faltando = []
     for (let i = 0; i < papeis.length; i++) {
       try {
-        const r = $app.findFirstRecordByFilter(
+        const lista = $app.findRecordsByFilter(
           'pt_mesa_pareceres',
-          'execucao = {:exec} && papel = {:papel}',
-          { exec: idExecucao, papel: papeis[i] },
+          'execucao = {:exec}',
+          'created',
+          20,
+          0,
+          { exec: idExecucao },
         )
-        const c = lerJson(r, 'conteudo', {})
-        // O estado é conferido em código: filtrar por ele na consulta se mostrou instável.
-        if (r.getString('estado') === 'concluido' && c && Array.isArray(c.propostas))
-          pareceres.push({ papel: papeis[i], conteudo: c })
+        let achou = null
+        for (let j = 0; j < (lista || []).length; j++) {
+          const x = lista[j]
+          if (x.getString('papel') === papeis[i] && x.getString('estado') === 'concluido') achou = x
+        }
+        if (!achou) {
+          faltando.push(papeis[i])
+          continue
+        }
+        const c = lerJson(achou, 'conteudo', {})
+        if (c && Array.isArray(c.propostas)) pareceres.push({ papel: papeis[i], conteudo: c })
         else faltando.push(papeis[i])
       } catch (err) {
         faltando.push(papeis[i])
