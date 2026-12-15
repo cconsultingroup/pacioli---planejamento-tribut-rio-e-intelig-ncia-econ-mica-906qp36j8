@@ -39,25 +39,23 @@ routerAdd(
         semSped: true,
       })
 
-    const lerJson = (rec, campo, vazio) => {
+    // Campo JSON no Goja vem como bytes do Go: decodifica e faz o parse. Nunca usar o valor cru.
+    const dadosPl = (() => {
       try {
-        const v = rec.get(campo)
-        if (Array.isArray(v)) return v
-        if (v && typeof v === 'object') return v
+        const v = planejamento.get('dados')
         let s = ''
         if (typeof v === 'string') s = v
         else if (v && typeof v.length === 'number')
           for (let i = 0; i < v.length; i++) s += String.fromCharCode(v[i])
-        if (!s) return vazio
+        if (!s) return {}
         const p = JSON.parse(s)
-        return p === null || p === undefined ? vazio : p
+        return p && typeof p === 'object' && !Array.isArray(p) ? p : {}
       } catch (err) {
-        return vazio
+        return {}
       }
-    }
+    })()
 
-    const dadosPl = lerJson(planejamento, 'dados', {})
-    const perfilAtual = dadosPl.perfil || {}
+    const perfilAtual = dadosPl.perfil && typeof dadosPl.perfil === 'object' ? dadosPl.perfil : {}
     const novo = Object.assign({}, perfilAtual)
 
     const preenchidos = []
@@ -90,7 +88,7 @@ routerAdd(
         semDado.push(k)
         continue
       }
-      // Procedência obrigatória: o servidor só vale como fonte para o que ele mesmo declarou.
+      // Procedência obrigatória: só vale o que o próprio servidor declarou como fonte.
       if (!fontes[k]) {
         semDado.push(k)
         continue
@@ -110,7 +108,8 @@ routerAdd(
       const bloco = blocos[b]
       const origem = doServidor[bloco]
       if (!origem || typeof origem !== 'object') continue
-      const alvo = Object.assign({}, perfilAtual[bloco] || {})
+      const base = perfilAtual[bloco]
+      const alvo = base && typeof base === 'object' ? Object.assign({}, base) : {}
       const chaves = Object.keys(origem)
       for (let i = 0; i < chaves.length; i++) {
         const k = chaves[i]
@@ -127,15 +126,21 @@ routerAdd(
     }
 
     dadosPl.perfil = novo
-    if (!dadosPl.atual) dadosPl.atual = { anoReferencia: 2025, valores: {}, fontes: {} }
-    if (!dadosPl.atual.anoReferencia) dadosPl.atual.anoReferencia = 2025
+    const atualBase =
+      dadosPl.atual && typeof dadosPl.atual === 'object' ? Object.assign({}, dadosPl.atual) : {}
+    if (!atualBase.anoReferencia) atualBase.anoReferencia = 2025
+    if (!atualBase.valores || typeof atualBase.valores !== 'object') atualBase.valores = {}
+    if (!atualBase.fontes || typeof atualBase.fontes !== 'object') atualBase.fontes = {}
+    dadosPl.atual = atualBase
 
     try {
       planejamento.set('dados', dadosPl)
       $app.save(planejamento)
     } catch (err) {
       $app.logger().error('Perfil do servidor: falha ao gravar', 'erro', String(err))
-      return e.json(500, { erro: 'Os dados foram lidos, mas não puderam ser gravados.' })
+      return e.json(500, {
+        erro: 'Os dados foram lidos, mas não puderam ser gravados: ' + String(err).slice(0, 200),
+      })
     }
 
     return e.json(200, {
