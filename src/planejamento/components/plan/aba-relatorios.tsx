@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/planejamento/ui/card
 import { Aviso } from '@/planejamento/components/comuns'
 import { listarPropostas, pedir } from '@/planejamento/lib/dados'
 import { respostasObrigatorias } from '@/planejamento/lib/respostas'
+import { ConclusaoEnvio } from '@/planejamento/components/plan/conclusao-envio'
 import type { Estrategia, Manual, Planejamento } from '@/planejamento/lib/tipos'
 
 function baixar(blob: Blob, nome: string) {
@@ -62,6 +63,7 @@ export function AbaRelatorios({
 
   return (
     <div className="space-y-5">
+      <ConclusaoEnvio pl={pl} mapa={mapa} salvarAntes={salvarAntes} respostas={respostas} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Gerar documentos</CardTitle>
