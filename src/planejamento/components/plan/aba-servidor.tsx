@@ -8,7 +8,6 @@ import { Button } from '@/planejamento/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/planejamento/ui/card'
 import { Aviso, brl } from '@/planejamento/components/comuns'
 import { pedir } from '@/planejamento/lib/dados'
-import { cnpjFmt } from '@/planejamento/lib/utils'
 import type { Planejamento } from '@/planejamento/lib/tipos'
 
 interface Escrituracao {
@@ -31,6 +30,18 @@ interface Resposta {
   creditosCalculo: unknown
   avisos: string[]
   erros: { secao: string; mensagem: string }[]
+}
+
+// Leitura de /backend/v1/pt/dados/{cnpj}: perfil montado do SPED, com procedência em fontes.
+interface LeituraServidor {
+  ecf: unknown
+  contrib: unknown
+  icms: unknown
+  avisos: string[]
+  perfil: {
+    fontes?: Record<string, string>
+    [k: string]: unknown
+  }
 }
 
 interface ResultadoPerfil {
@@ -117,16 +128,17 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
       .finally(() => setCarregando(false))
   }
 
-  // Puxa o que o servidor já sabe para o perfil do planejamento.
+  // Busca a leitura do servidor e grava no perfil do planejamento.
   async function puxarParaPerfil() {
     if (puxando) return
     setPuxando(true)
     setErroPuxar('')
     setResultado(null)
     try {
+      const leitura = await pedir<LeituraServidor>(`/backend/v1/pt/dados/${pl.cnpj}`)
       const r = await pedir<ResultadoPerfil>(`/backend/v1/pt/perfil-do-servidor/${pl.id}`, {
         method: 'POST',
-        body: JSON.stringify({ forcar: false }),
+        body: JSON.stringify({ forcar: false, leitura }),
       })
       setResultado(r)
     } catch (e) {

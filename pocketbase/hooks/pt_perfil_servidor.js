@@ -1,11 +1,10 @@
-// Preenche o perfil do planejamento com o que o servidor ReceitanetBX já tem (ECF e EFDs).
+// Grava no perfil do planejamento o que o servidor ReceitanetBX já sabe (ECF e EFDs).
 // É o que destrava o plano: sem perfil, a triagem não tem como sugerir nada.
 //
-// Fonte única: a própria rota /backend/v1/pt/dados/{cnpj} deste projeto, que já monta o perfil
-// (regime, receita, folha, CNAE, atividade, prejuízo, setores, operações) a partir do SPED.
-//
-// Regra: só grava o que veio com valor E procedência (fontes); nunca sobrescreve o que a equipe
-// digitou, salvo "forcar": true.
+// A tela busca a leitura em /backend/v1/pt/dados/{cnpj} (rota que já monta o perfil e a
+// procedência de cada campo) e envia o resultado aqui. O servidor NÃO confia na tela:
+// só grava campo que venha com valor E com procedência declarada em fontes.
+// Nunca sobrescreve o que a equipe digitou, salvo "forcar": true.
 routerAdd(
   'POST',
   '/backend/v1/pt/perfil-do-servidor/{id}',
@@ -27,8 +26,18 @@ routerAdd(
 
     const corpo = e.requestInfo().body || {}
     const forcar = corpo.forcar === true
-    const cnpj = planejamento.getString('cnpj')
-    if (!/^\d{14}$/.test(cnpj)) return e.json(422, { erro: 'O planejamento não tem CNPJ válido.' })
+    const leitura = corpo.leitura || null
+    if (!leitura || typeof leitura !== 'object')
+      return e.json(422, { erro: 'Faltou a leitura do servidor no pedido.' })
+
+    const doServidor = leitura.perfil || {}
+    const fontes = doServidor.fontes || {}
+
+    if (!leitura.ecf && !leitura.contrib && !leitura.icms)
+      return e.json(422, {
+        erro: 'O servidor não tem SPED desta empresa, então não há o que puxar. Envie os arquivos pela aba do servidor ou preencha o perfil à mão — o plano pode ser gerado assim mesmo.',
+        semSped: true,
+      })
 
     const lerJson = (rec, campo, vazio) => {
       try {
@@ -46,37 +55,6 @@ routerAdd(
         return vazio
       }
     }
-
-    // Chama a rota de leitura deste mesmo projeto, repassando a sessão de quem pediu.
-    const site = ($secrets.get('SITE_URL') || '').replace(/\/$/, '')
-    const base = site || 'http://127.0.0.1:8090'
-    const token = e.request.header.get('Authorization') || ''
-    let dados
-    try {
-      const r = $http.send({
-        url: base + '/backend/v1/pt/dados/' + cnpj,
-        method: 'GET',
-        headers: { Authorization: token, Accept: 'application/json' },
-        timeout: 120,
-      })
-      if (r.statusCode >= 400) {
-        const j = r.json || {}
-        return e.json(r.statusCode, {
-          erro: j.erro || 'A leitura do servidor falhou (HTTP ' + r.statusCode + ').',
-        })
-      }
-      dados = r.json || {}
-    } catch (err) {
-      return e.json(502, { erro: 'Não foi possível consultar o servidor ReceitanetBX agora.' })
-    }
-
-    const doServidor = dados.perfil || {}
-    const fontes = doServidor.fontes || {}
-    if (!dados.ecf && !dados.contrib && !dados.icms)
-      return e.json(422, {
-        erro: 'O servidor não tem SPED desta empresa, então não há o que puxar. Envie os arquivos pela aba do servidor ou preencha o perfil à mão — o plano pode ser gerado assim mesmo.',
-        semSped: true,
-      })
 
     const dadosPl = lerJson(planejamento, 'dados', {})
     const perfilAtual = dadosPl.perfil || {}
@@ -112,7 +90,7 @@ routerAdd(
         semDado.push(k)
         continue
       }
-      // Só considera procedente o que o servidor marcou em fontes.
+      // Procedência obrigatória: o servidor só vale como fonte para o que ele mesmo declarou.
       if (!fontes[k]) {
         semDado.push(k)
         continue
@@ -165,12 +143,12 @@ routerAdd(
       mantidos: mantidos,
       semDadoNoServidor: semDado,
       perfil: novo,
-      temEcf: !!dados.ecf,
-      temContrib: !!dados.contrib,
-      temIcms: !!dados.icms,
-      ecf: dados.ecf || null,
-      contrib: dados.contrib || null,
-      avisos: dados.avisos || [],
+      temEcf: !!leitura.ecf,
+      temContrib: !!leitura.contrib,
+      temIcms: !!leitura.icms,
+      ecf: leitura.ecf || null,
+      contrib: leitura.contrib || null,
+      avisos: leitura.avisos || [],
       fontes: fontes,
     })
   },
