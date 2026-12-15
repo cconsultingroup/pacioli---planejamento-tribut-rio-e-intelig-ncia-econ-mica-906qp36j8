@@ -1,5 +1,4 @@
-// DIAGNÓSTICO TEMPORÁRIO (remover depois): mostra os registros da ECF que carregam
-// IRPJ/CSLL de uma empresa, para descobrir por que a CSLL do Lucro Presumido não sai.
+// DIAGNÓSTICO TEMPORÁRIO (remover depois): mostra os registros da ECF que carregam IRPJ/CSLL.
 routerAdd(
   'GET',
   '/backend/v1/pt/_diag_ecf/{cnpj}',
@@ -34,26 +33,33 @@ routerAdd(
     for (let i = 1; i < lista.length; i++)
       if (Number(lista[i].id) > Number(alvo.id)) alvo = lista[i]
 
-    // Devolve TODAS as linhas do registro, com código e texto, para achar a CSLL a pagar.
     const todas = (reg) => {
-      const r = get('/v1/sped/arquivos/' + alvo.id + '/registros/' + reg + '?limite=200')
+      const r = get('/v1/sped/arquivos/' + alvo.id + '/registros/' + reg + '?limite=300')
       const linhas = (r && r.linhas) || []
       return linhas.map((l) => ({
-        l: l.linha,
         cod: l.campos[1],
-        desc: String(l.campos[2] || '').slice(0, 70),
+        desc: String(l.campos[2] || '').slice(0, 64),
         v3: l.campos[3],
-        v4: l.campos[4],
       }))
     }
+
+    // Só o que interessa para CSLL/IRPJ: linhas com valor e as de base/apuração.
+    const filtrado = (reg) =>
+      todas(reg).filter(
+        (x) =>
+          /A PAGAR|APURAD|BASE DE C|AL[IÍ]QUOTA|CSLL/i.test(x.desc) && String(x.v3 || '') !== '',
+      )
 
     return e.json(200, {
       cnpj: cnpj,
       arquivo: alvo.nome,
       id: alvo.id,
       ano: String(alvo.dt_ini || '').slice(0, 4),
-      P300: todas('P300'),
-      P400: todas('P400'),
+      P300: filtrado('P300'),
+      P400: filtrado('P400'),
+      P500: filtrado('P500'),
+      M300: filtrado('M300'),
+      M500: filtrado('M500'),
     })
   },
   $apis.requireAuth('users'),
