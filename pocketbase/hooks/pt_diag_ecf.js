@@ -30,18 +30,21 @@ routerAdd(
     const lista = (arquivos && arquivos.arquivos) || []
     if (!lista.length) return e.json(200, { cnpj: cnpj, arquivos: 0, aviso: 'sem ECF' })
 
-    // ECF mais recente (maior id) e amostra dos registros que interessam.
     let alvo = lista[0]
     for (let i = 1; i < lista.length; i++)
       if (Number(lista[i].id) > Number(alvo.id)) alvo = lista[i]
 
-    const amostra = (reg, n) => {
-      const r = get('/v1/sped/arquivos/' + alvo.id + '/registros/' + reg + '?limite=' + n)
+    // Devolve TODAS as linhas do registro, com código e texto, para achar a CSLL a pagar.
+    const todas = (reg) => {
+      const r = get('/v1/sped/arquivos/' + alvo.id + '/registros/' + reg + '?limite=200')
       const linhas = (r && r.linhas) || []
-      return {
-        total: linhas.length,
-        amostra: linhas.slice(0, 6).map((l) => ({ linha: l.linha, campos: l.campos })),
-      }
+      return linhas.map((l) => ({
+        l: l.linha,
+        cod: l.campos[1],
+        desc: String(l.campos[2] || '').slice(0, 70),
+        v3: l.campos[3],
+        v4: l.campos[4],
+      }))
     }
 
     return e.json(200, {
@@ -49,10 +52,8 @@ routerAdd(
       arquivo: alvo.nome,
       id: alvo.id,
       ano: String(alvo.dt_ini || '').slice(0, 4),
-      P300: amostra('P300', 40),
-      P400: amostra('P400', 40),
-      N630: amostra('N630', 40),
-      N670: amostra('N670', 40),
+      P300: todas('P300'),
+      P400: todas('P400'),
     })
   },
   $apis.requireAuth('users'),
