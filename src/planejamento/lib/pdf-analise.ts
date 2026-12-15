@@ -3,9 +3,9 @@
 // biblioteca: páginas A4, Helvetica, seções e tabelas. Envia base64 para a rota
 // /backend/v1/pt/enviar-pdf/{id} (SMTP do PocketBase, remetente = conta logada).
 import { dadosRelatorio, respostasObrigatorias } from './respostas'
-import { NOME_REGIME, compararRegimes } from './comparativo'
+import { NOME_REGIME, compararRegimes, regimeIdDoPerfil, type Comparativo } from './comparativo'
 import { fmtMoeda } from './calculo'
-import { NOME_TRIBUTO, type Estrategia, type Planejamento } from './tipos'
+import { NOME_SITUACAO, NOME_TRIBUTO, type Estrategia, type Planejamento } from './tipos'
 import { cnpjFmt } from './utils'
 import { pedir } from './dados'
 
@@ -110,7 +110,7 @@ export function montarAnalise(pl: Planejamento, mapa: Map<number, Estrategia>): 
   linhas.push({
     t: 'kv',
     k: 'Regime atual',
-    v: NOME_REGIME[regimeIdDoPerfil(pl)] || pl.regime || '—',
+    v: NOME_REGIME[regimeIdDoPerfil(pl.perfil)] || pl.perfil.regime || '—',
   })
   linhas.push({
     t: 'kv',
@@ -128,16 +128,20 @@ export function montarAnalise(pl: Planejamento, mapa: Map<number, Estrategia>): 
   linhas.push({ t: 'h', x: '2. Comparativo de regimes (mesma base, cenários 2026–2033)' })
   let comp: Comparativo | null = null
   try {
-    comp = compararRegimes(pl, mapa)
+    comp = compararRegimes(pl.perfil, pl.atual)
   } catch {
     comp = null
   }
-  if (comp && comp.resultados.length) {
+  if (comp && comp.regimes.length) {
     linhas.push({
       t: 'tab',
       c: [
         ['Regime', 'Total anual', 'Diferença vs. atual'],
-        ...comp.resultados.map((r) => [r.nome, fmtMoeda(r.totalTributos), fmtMoeda(r.diferenca)]),
+        ...comp.regimes.map((r) => [
+          r.nome,
+          fmtMoeda(r.total),
+          fmtMoeda(r.total - (comp!.atual?.total ?? 0)),
+        ]),
       ],
       w: [0.42, 0.29, 0.29],
     })
@@ -157,7 +161,7 @@ export function montarAnalise(pl: Planejamento, mapa: Map<number, Estrategia>): 
           x.e.codigo,
           x.e.titulo,
           NOME_SITUACAO[x.final] || x.final,
-          x.a ? fmtMoeda(x.av?.economiaLiquida ?? 0) : '—',
+          x.a ? fmtMoeda(x.av?.economiaTributaria ?? 0) : '—',
         ]),
       ],
       w: [0.12, 0.42, 0.2, 0.26],

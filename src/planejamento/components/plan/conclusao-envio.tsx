@@ -7,7 +7,7 @@ import { Button } from '@/planejamento/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/planejamento/ui/card'
 import { Aviso } from '@/planejamento/components/comuns'
 import { logado } from '@/planejamento/lib/dados'
-import { pb } from '@/lib/pocketbase/client'
+import pb from '@/lib/pocketbase/client'
 import { enviarPdfAnalise } from '@/planejamento/lib/pdf-analise'
 import type { Estrategia, Planejamento } from '@/planejamento/lib/tipos'
 

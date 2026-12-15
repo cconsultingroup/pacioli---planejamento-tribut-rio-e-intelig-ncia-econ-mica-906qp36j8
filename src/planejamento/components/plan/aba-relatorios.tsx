@@ -63,7 +63,7 @@ export function AbaRelatorios({
 
   return (
     <div className="space-y-5">
-      <ConclusaoEnvio pl={pl} mapa={mapa} salvarAntes={salvarAntes} respostas={respostas} />
+      <ConclusaoEnvio pl={pl} mapa={mapa} salvarAntes={salvarAntes} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Gerar documentos</CardTitle>
