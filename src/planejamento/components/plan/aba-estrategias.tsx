@@ -31,6 +31,7 @@ export function AbaEstrategias({
   const [busca, setBusca] = useState('')
   const [bloco, setBloco] = useState('')
   const [filtroSit, setFiltroSit] = useState<string>('relevantes')
+  const [gerado, setGerado] = useState<{ n: number; falta: number } | null>(null)
 
   const linhas = useMemo(
     () =>
@@ -69,6 +70,35 @@ export function AbaEstrategias({
   const cont = (s: Situacao) => linhas.filter((l) => l.final === s).length
   const semPerfil = !pl.perfil.regime
 
+  // Quantas entram no plano com o que existe hoje: aplicáveis + condicionadas.
+  const aproveitaveis = linhas.filter((l) => l.final === 'aplicavel' || l.final === 'condicionada')
+  const jaNoPlano = aproveitaveis.filter((l) => !!l.a).length
+  const faltamDados = aproveitaveis.filter((l) => l.t.faltaInformar.length > 0).length
+
+  // Gera o plano com o que existe: o que não está bloqueado pelo perfil entra como
+  // "em análise" — nunca como "recomendada", que exige documento. A falta fica registrada.
+  function gerarPlanoParcial() {
+    const uteis = aproveitaveis
+    if (!uteis.length) return
+    alterar((p) => {
+      const analises = { ...p.analises }
+      for (const { e, t } of uteis) {
+        if (analises[e.numero]) continue
+        analises[e.numero] = {
+          ...novaAnalise(e, { perfil: p.perfil, premissas: p.premissas, atual: p.atual }),
+          etapa: 'em-analise',
+          aplicacaoCliente: 'Plano gerado com os dados disponíveis',
+          documentosPendentes: t.faltaInformar.join('; '),
+          premissas: t.faltaInformar.length
+            ? 'Falta confirmar: ' + t.faltaInformar.join('; ')
+            : 'Perfil suficiente para o que a triagem exige',
+        }
+      }
+      return { ...p, analises }
+    })
+    setGerado({ n: uteis.length, falta: faltamDados })
+  }
+
   function iniciar(n: number) {
     const e = manual.estrategias.find((x) => x.numero === n)!
     alterar((p) =>
@@ -102,10 +132,47 @@ export function AbaEstrategias({
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div className="min-w-0 text-sm">
+            <p className="font-medium">Gerar o plano com o que existe hoje</p>
+            <p className="text-muted-foreground">
+              {aproveitaveis.length} estratégia(s) aproveitável(is) com os dados atuais
+              {faltamDados > 0
+                ? ` · ${faltamDados} dependem de confirmar dados, e a falta fica registrada em cada uma`
+                : ''}
+              {jaNoPlano > 0 ? ` · ${jaNoPlano} já estão no plano` : ''}.
+            </p>
+          </div>
+          <Button
+            onClick={gerarPlanoParcial}
+            disabled={!aproveitaveis.length || jaNoPlano === aproveitaveis.length}
+          >
+            {jaNoPlano === aproveitaveis.length && aproveitaveis.length > 0
+              ? 'Tudo já está no plano'
+              : 'Gerar plano parcial'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {gerado && (
+        <Aviso tom="info">
+          Plano gerado com {gerado.n} estratégia(s), todas em análise.
+          {gerado.falta > 0
+            ? ` ${gerado.falta} delas têm dados a confirmar — cada uma mostra o que falta no próprio dossiê.`
+            : ''}{' '}
+          Nada entra como "recomendada ao cliente" sem documento que comprove o requisito. Quando os
+          dados faltantes chegarem, refaça a triagem: o cenário melhora item por item nesta mesma
+          tela.
+        </Aviso>
+      )}
+
       {semPerfil && (
         <Aviso>
-          Preencha o perfil (regime, setores, operações) para a triagem automática ficar precisa.
-          Sem informação, a estratégia fica "Condicionada".
+          O regime tributário ainda não foi informado. A triagem continua funcionando: as
+          estratégias que dependem de regime aparecem como <strong>Condicionadas</strong> e entram
+          no plano parcial, para o caso não parar. Preencha regime e setores para a sugestão ficar
+          precisa.
         </Aviso>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
