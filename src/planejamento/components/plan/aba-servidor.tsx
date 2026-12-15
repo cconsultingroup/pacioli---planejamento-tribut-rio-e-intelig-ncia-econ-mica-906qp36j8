@@ -1,8 +1,9 @@
 // Painel de leitura completa do servidor ReceitanetBX (aba do planejamento):
 // cadastro, escriturações (SPED), documentos declarados, NF-e e créditos recuperáveis.
 // Só leitura — não dispara importação nem consulta cobrada; erro não derruba o resto da página.
+// O botão "Puxar para o perfil" grava no planejamento o que o servidor já sabe (ECF/EFDs).
 import { useEffect, useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
 import { Button } from '@/planejamento/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/planejamento/ui/card'
 import { Aviso, brl } from '@/planejamento/components/comuns'
@@ -32,6 +33,39 @@ interface Resposta {
   erros: { secao: string; mensagem: string }[]
 }
 
+interface ResultadoPerfil {
+  preenchidos: string[]
+  mantidos: string[]
+  semDadoNoServidor: string[]
+  temEcf: boolean
+  temContrib: boolean
+  temIcms: boolean
+  avisos: string[]
+}
+
+const ROTULO_CAMPO: Record<string, string> = {
+  regime: 'regime tributário',
+  uf: 'UF',
+  municipio: 'município',
+  cnae: 'CNAE',
+  atividade: 'atividade',
+  receitaAnual: 'receita anual',
+  receitaServicos: 'receita de serviços',
+  lucroContabil: 'lucro contábil',
+  folhaAnual: 'folha anual',
+  empregados: 'empregados',
+  comprasCreditaveis: 'compras creditáveis',
+  investimentoAnual: 'investimento anual',
+  passivoTributario: 'passivo tributário',
+  prejuizoFiscal: 'prejuízo fiscal',
+  aliquotaIcms: 'alíquota de ICMS',
+  aliquotaIss: 'alíquota de ISS',
+  encargoPatronal: 'encargo patronal',
+}
+
+const bonito = (k: string) =>
+  ROTULO_CAMPO[k] || k.replace('setores.', '').replace('operacoes.', '').replace('societario.', '')
+
 /** Linha de rótulo: valor; esconder quando vazio. */
 function Item({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -40,17 +74,6 @@ function Item({ rotulo, children }: { rotulo: string; children: React.ReactNode 
       <span>{children}</span>
     </div>
   )
-}
-
-/** Acha o primeiro número em objetos da forma {total} ou {valor}/{quantidade}. */
-function numero(obj: unknown, chaves: string[]): number | null {
-  if (obj == null || typeof obj !== 'object') return null
-  const o = obj as Record<string, unknown>
-  for (const k of chaves) {
-    const v = o[k]
-    if (typeof v === 'number' && isFinite(v)) return v
-  }
-  return null
 }
 
 /** Mostra um blob desconhecido da API de forma legível (chave: valor). */
@@ -80,6 +103,9 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
   const [dados, setDados] = useState<Resposta | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
+  const [puxando, setPuxando] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoPerfil | null>(null)
+  const [erroPuxar, setErroPuxar] = useState('')
 
   const tentou = useRef(false)
   function carregar() {
@@ -90,6 +116,26 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
       .catch((e) => setErro((e as Error).message))
       .finally(() => setCarregando(false))
   }
+
+  // Puxa o que o servidor já sabe para o perfil do planejamento.
+  async function puxarParaPerfil() {
+    if (puxando) return
+    setPuxando(true)
+    setErroPuxar('')
+    setResultado(null)
+    try {
+      const r = await pedir<ResultadoPerfil>(`/backend/v1/pt/perfil-do-servidor/${pl.id}`, {
+        method: 'POST',
+        body: JSON.stringify({ forcar: false }),
+      })
+      setResultado(r)
+    } catch (e) {
+      setErroPuxar((e as Error).message)
+    } finally {
+      setPuxando(false)
+    }
+  }
+
   useEffect(() => {
     if (tentou.current) return
     tentou.current = true
@@ -113,15 +159,57 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
           <CardTitle className="text-base">
             Servidor ReceitanetBX — tudo que há registrado
           </CardTitle>
-          <Button size="sm" variant="outline" onClick={carregar} disabled={carregando}>
-            <RefreshCw /> {carregando ? 'Consultando…' : 'Consultar novamente'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void puxarParaPerfil()} disabled={puxando}>
+              <Download /> {puxando ? 'Puxando…' : 'Puxar para o perfil'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={carregar} disabled={carregando}>
+              <RefreshCw /> {carregando ? 'Consultando…' : 'Consultar novamente'}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p className="text-muted-foreground">
             Lê tudo que já está no servidor (cadastro, SPED, documentos declarados, NF-e e
-            créditos). Não dispara nova importação nem consulta cobrada no SERPRO.
+            créditos). Não dispara nova importação nem consulta cobrada no SERPRO.{' '}
+            <strong>Puxar para o perfil</strong> grava no planejamento só o que veio com
+            procedência, e não sobrescreve o que já foi digitado à mão.
           </p>
+
+          {resultado && (
+            <Aviso tom="info">
+              <p className="font-medium">Perfil atualizado com os dados do servidor.</p>
+              <p className="mt-1">
+                {resultado.preenchidos.length
+                  ? 'Preenchido: ' + resultado.preenchidos.map(bonito).join(', ') + '.'
+                  : 'Nenhum campo novo para preencher.'}
+              </p>
+              {resultado.mantidos.length > 0 && (
+                <p className="mt-1 text-muted-foreground">
+                  Mantido o que já estava digitado: {resultado.mantidos.map(bonito).join(', ')}.
+                </p>
+              )}
+              {resultado.semDadoNoServidor.length > 0 && (
+                <p className="mt-1 text-muted-foreground">
+                  O servidor não tem: {resultado.semDadoNoServidor.map(bonito).join(', ')}. Esses
+                  campos entram como pendência do cliente.
+                </p>
+              )}
+              <p className="mt-1 text-muted-foreground">
+                Fontes disponíveis:{' '}
+                {[
+                  resultado.temEcf ? 'ECF (IRPJ/CSLL)' : '',
+                  resultado.temContrib ? 'EFD-Contribuições (PIS/COFINS)' : '',
+                  resultado.temIcms ? 'EFD-ICMS/IPI' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'nenhuma'}
+                .
+              </p>
+            </Aviso>
+          )}
+          {erroPuxar && <Aviso tom="risco">{erroPuxar}</Aviso>}
+
           {carregando && !dados && <p>Consultando o servidor ReceitanetBX…</p>}
           {fora && (
             <Aviso tom="risco">
@@ -132,7 +220,8 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
           {semNada && (
             <Aviso tom="info">
               Esta empresa não tem nada registrado no servidor ReceitanetBX ainda (nem escriturações
-              SPED). Envie os arquivos pela aba de importação do servidor para que apareçam aqui.
+              SPED). Envie os arquivos pela aba de importação do servidor para que apareçam aqui — e
+              o plano pode ser gerado mesmo assim, com o que for informado à mão.
             </Aviso>
           )}
           {dados && !semNada && (
@@ -176,7 +265,7 @@ export function AbaServidor({ pl }: { pl: Planejamento }) {
                             <td className="py-1.5 pr-2">
                               {x.de ? `${x.de.slice(0, 10)} a ${x.ate?.slice(0, 10)}` : '—'}
                             </td>
-                            <td className="py-1.5 pr-2 truncate">{x.nome || x.id}</td>
+                            <td className="truncate py-1.5 pr-2">{x.nome || x.id}</td>
                             <td className="py-1.5 text-xs text-muted-foreground">
                               {x.importadoEm ? x.importadoEm.slice(0, 10) : '—'}
                             </td>

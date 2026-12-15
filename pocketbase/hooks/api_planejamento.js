@@ -391,7 +391,7 @@ routerAdd(
                   }
                 const presumido = formaTrib === '5' || formaTrib === '7'
                 const periodos = presumido
-                  ? apuracao(ecf.id, 'P030', 'P300', '15', 'P400', '')
+                  ? apuracao(ecf.id, 'P030', 'P300', '15', 'P500', '13')
                   : apuracao(ecf.id, 'N030', 'N630', '26', 'N670', '21')
                 let retIr = 0
                 let retCsll = 0

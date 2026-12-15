@@ -12,11 +12,11 @@ routerAdd(
     if (!e.auth) return e.json(401, { erro: 'Sessão expirada.' })
     const cnpj = e.request.pathValue('cnpj')
     if (!/^\d{14}$/.test(cnpj)) return e.json(422, { erro: 'CNPJ inválido.' })
-    const urlBase = ($secrets.get('RECEITANETBOX_URL') || '').replace(/\/$/, '')
-    const chave = $secrets.get('RECEITANETBOX_API_KEY') || ''
+    const urlBase = ($secrets.get('RECEITANETBX_URL') || '').replace(/\/$/, '')
+    const chave = $secrets.get('RECEITANETBX_API_KEY') || ''
     if (!urlBase || !chave)
       return e.json(503, {
-        erro: 'Servidor ReceitanetBX não configurado: cadastre os secrets RECEITANETBOX_URL e RECEITANETBOX_API_KEY no Skip.',
+        erro: 'Servidor ReceitanetBX não configurado: cadastre os secrets RECEITANETBX_URL e RECEITANETBX_API_KEY no Skip.',
       })
 
     // CNPJ da matriz (0001) com dígitos verificadores: EFD-Contribuições costuma ser centralizada lá.
